@@ -1,0 +1,17 @@
+# Editor
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# AI tool metadata
+AGENTS.md
+CLAUDE.md
+skills-lock.json
+.claude/
+.agents/
