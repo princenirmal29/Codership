@@ -6,74 +6,90 @@ import DashboardLayout from "@/layouts/DashboardLayout";
 import { projectService } from "@/services/project.service";
 import { Project } from "@/types/project";
 
+import ProjectsGrid from "@/components/projects/ProjectsGrid";
+import EmptyProjects from "@/components/projects/EmptyProjects";
+import NewProjectButton from "@/components/projects/NewProjectButton";
+import CreateProjectModal from "@/components/projects/CreateProjectModal";
+
 export default function ProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showCreateModal, setShowCreateModal] =
+    useState(false);
+
+  async function fetchProjects() {
+    try {
+      setLoading(true);
+
+      const data = await projectService.getProjects();
+
+      setProjects(data);
+    } catch (error) {
+      console.error("Failed to fetch projects:", error);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    async function fetchProjects() {
-      try {
-        const data = await projectService.getProjects();
-        setProjects(data);
-      } catch (error) {
-        console.error(error);
-      } finally {
-        setLoading(false);
-      }
-    }
-
     fetchProjects();
   }, []);
 
   if (loading) {
     return (
       <DashboardLayout>
-        <h2>Loading projects...</h2>
+        <div className="flex min-h-[300px] items-center justify-center">
+          <p className="text-gray-500">
+            Loading projects...
+          </p>
+        </div>
       </DashboardLayout>
     );
   }
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <h1 className="text-3xl font-bold">
-          Projects
-        </h1>
+      <div className="space-y-8">
 
-        {projects.length === 0 ? (
-          <p>No projects found.</p>
-        ) : (
-          <div className="space-y-4">
-            {projects.map((project) => (
-              <div
-                key={project.id}
-                className="rounded-lg border bg-white p-6 shadow-sm"
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className="h-4 w-4 rounded-full"
-                    style={{
-                      backgroundColor: project.color,
-                    }}
-                  />
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">
+              Projects
+            </h1>
 
-                  <h2 className="text-xl font-semibold">
-                    {project.name}
-                  </h2>
-                </div>
-
-                <p className="mt-2 text-gray-600">
-                  {project.description}
-                </p>
-
-                <p className="mt-4 text-sm text-gray-500">
-                  Status: {project.status}
-                </p>
-              </div>
-            ))}
+            <p className="mt-2 text-gray-500">
+              Manage and organize your projects.
+            </p>
           </div>
+
+          <NewProjectButton
+            onClick={() =>
+              setShowCreateModal(true)
+            }
+          />
+        </div>
+
+        {/* Projects */}
+        {projects.length === 0 ? (
+          <EmptyProjects />
+        ) : (
+          <ProjectsGrid
+            projects={projects}
+          />
         )}
+
       </div>
+
+      {/* Create Project Modal */}
+      {showCreateModal && (
+        <CreateProjectModal
+          onClose={() =>
+            setShowCreateModal(false)
+          }
+          onCreated={fetchProjects}
+        />
+      )}
     </DashboardLayout>
   );
 }

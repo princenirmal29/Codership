@@ -15,3 +15,5 @@ CLAUDE.md
 skills-lock.json
 .claude/
 .agents/
+
+*.zip
