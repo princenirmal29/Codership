@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import DashboardLayout from "@/layouts/DashboardLayout";
+
 import { projectService } from "@/services/project.service";
 import { Project } from "@/types/project";
 
@@ -25,7 +26,10 @@ export default function ProjectsPage() {
 
       setProjects(data);
     } catch (error) {
-      console.error("Failed to fetch projects:", error);
+      console.error(
+        "Failed to fetch projects:",
+        error,
+      );
     } finally {
       setLoading(false);
     }
@@ -34,6 +38,28 @@ export default function ProjectsPage() {
   useEffect(() => {
     fetchProjects();
   }, []);
+
+  function handleProjectUpdated(
+    updatedProject: Project,
+  ) {
+    setProjects((currentProjects) =>
+      currentProjects.map((project) =>
+        project.id === updatedProject.id
+          ? updatedProject
+          : project,
+      ),
+    );
+  }
+
+  function handleProjectDeleted(
+  projectId: string,
+) {
+  setProjects((currentProjects) =>
+    currentProjects.filter(
+      (project) => project.id !== projectId,
+    ),
+  );
+}
 
   if (loading) {
     return (
@@ -52,6 +78,7 @@ export default function ProjectsPage() {
       <div className="space-y-8">
 
         {/* Header */}
+
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">
@@ -71,17 +98,21 @@ export default function ProjectsPage() {
         </div>
 
         {/* Projects */}
+
         {projects.length === 0 ? (
           <EmptyProjects />
         ) : (
-          <ProjectsGrid
-            projects={projects}
-          />
+         <ProjectsGrid
+  projects={projects}
+  onUpdated={handleProjectUpdated}
+  onDeleted={handleProjectDeleted}
+/>
         )}
 
       </div>
 
       {/* Create Project Modal */}
+
       {showCreateModal && (
         <CreateProjectModal
           onClose={() =>
