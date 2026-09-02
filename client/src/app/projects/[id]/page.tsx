@@ -1,0 +1,539 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+
+import DashboardLayout from "@/layouts/DashboardLayout";
+
+import { projectService } from "@/services/project.service";
+import { taskService } from "@/services/task.service";
+
+import { Project } from "@/types/project";
+import { Task } from "@/types/task";
+
+import EditProjectModal from "@/components/projects/EditProjectModal";
+import CreateTaskModal from "@/components/tasks/CreateTaskModal";
+
+import Button from "@/components/ui/Button";
+
+export default function ProjectDetailsPage() {
+  const params = useParams();
+  const router = useRouter();
+
+  const projectId = params.id as string;
+
+  // =========================
+  // Project State
+  // =========================
+
+  const [project, setProject] =
+    useState<Project | null>(null);
+
+  const [loading, setLoading] =
+    useState(true);
+
+  const [error, setError] =
+    useState("");
+
+  const [showEditModal, setShowEditModal] =
+    useState(false);
+
+  const [deleting, setDeleting] =
+    useState(false);
+
+  // =========================
+  // Task State
+  // =========================
+
+  const [tasks, setTasks] =
+    useState<Task[]>([]);
+
+  const [
+    showCreateTaskModal,
+    setShowCreateTaskModal,
+  ] = useState(false);
+
+  // =========================
+  // Fetch Project
+  // =========================
+
+  async function fetchProject() {
+    try {
+      setLoading(true);
+      setError("");
+
+      const data =
+        await projectService.getProject(
+          projectId,
+        );
+
+      setProject(data);
+    } catch (error) {
+      console.error(
+        "Failed to fetch project:",
+        error,
+      );
+
+      setError("Failed to load project");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // =========================
+  // Fetch Tasks
+  // =========================
+
+  async function fetchTasks() {
+    try {
+      const data =
+        await taskService.getTasks(
+          projectId,
+        );
+
+      setTasks(data);
+    } catch (error) {
+      console.error(
+        "Failed to fetch tasks:",
+        error,
+      );
+    }
+  }
+
+  // =========================
+  // Load Data
+  // =========================
+
+  useEffect(() => {
+    if (!projectId) {
+      return;
+    }
+
+    fetchProject();
+    fetchTasks();
+  }, [projectId]);
+
+  // =========================
+  // Update Project
+  // =========================
+
+  function handleProjectUpdated(
+    updatedProject: Project,
+  ) {
+    setProject(updatedProject);
+
+    setShowEditModal(false);
+  }
+
+  // =========================
+  // Delete Project
+  // =========================
+
+  async function handleDelete() {
+    if (!project) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${project.name}"?`,
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      setDeleting(true);
+      setError("");
+
+      await projectService.deleteProject(
+        project.id,
+      );
+
+      router.push("/projects");
+    } catch (error) {
+      console.error(
+        "Failed to delete project:",
+        error,
+      );
+
+      setError(
+        "Failed to delete project",
+      );
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  // =========================
+  // Loading State
+  // =========================
+
+  if (loading) {
+    return (
+      <DashboardLayout>
+        <div className="flex min-h-[300px] items-center justify-center">
+          <p className="text-gray-500">
+            Loading project...
+          </p>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  // =========================
+  // Error State
+  // =========================
+
+  if (error && !project) {
+    return (
+      <DashboardLayout>
+        <div className="flex min-h-[300px] flex-col items-center justify-center">
+          <p className="text-red-500">
+            {error}
+          </p>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              router.push("/projects")
+            }
+            className="mt-4"
+          >
+            Back to Projects
+          </Button>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (!project) {
+    return null;
+  }
+
+  return (
+    <DashboardLayout>
+      <div className="space-y-8">
+
+        {/* =========================
+            Header
+        ========================= */}
+
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+
+            <div
+              className="h-6 w-6 rounded-full"
+              style={{
+                backgroundColor:
+                  project.color,
+              }}
+            />
+
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">
+                {project.name}
+              </h1>
+
+              <p className="mt-1 text-gray-500">
+                Project details and information
+              </p>
+            </div>
+
+          </div>
+
+          {/* Actions */}
+
+          <div className="flex gap-3">
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                router.push("/projects")
+              }
+            >
+              Back to Projects
+            </Button>
+
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() =>
+                setShowEditModal(true)
+              }
+            >
+              Edit Project
+            </Button>
+
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              loading={deleting}
+              onClick={handleDelete}
+            >
+              Delete Project
+            </Button>
+
+          </div>
+        </div>
+
+        {/* =========================
+            Error
+        ========================= */}
+
+        {error && (
+          <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
+            {error}
+          </div>
+        )}
+
+        {/* =========================
+            Project Information
+        ========================= */}
+
+        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+
+          <h2 className="text-lg font-semibold text-gray-900">
+            Project Information
+          </h2>
+
+          <div className="mt-6 grid gap-6 md:grid-cols-2">
+
+            {/* Description */}
+
+            <div className="md:col-span-2">
+              <p className="text-sm font-medium text-gray-500">
+                Description
+              </p>
+
+              <p className="mt-2 text-gray-900">
+                {project.description ||
+                  "No description"}
+              </p>
+            </div>
+
+            {/* Status */}
+
+            <div>
+              <p className="text-sm font-medium text-gray-500">
+                Status
+              </p>
+
+              <span
+                className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-semibold ${
+                  project.status === "ACTIVE"
+                    ? "bg-green-100 text-green-700"
+                    : project.status ===
+                        "COMPLETED"
+                      ? "bg-blue-100 text-blue-700"
+                      : "bg-gray-100 text-gray-700"
+                }`}
+              >
+                {project.status}
+              </span>
+            </div>
+
+            {/* Color */}
+
+            <div>
+              <p className="text-sm font-medium text-gray-500">
+                Project Color
+              </p>
+
+              <div className="mt-2 flex items-center gap-3">
+
+                <div
+                  className="h-6 w-6 rounded-full border"
+                  style={{
+                    backgroundColor:
+                      project.color,
+                  }}
+                />
+
+                <span className="text-sm text-gray-700">
+                  {project.color}
+                </span>
+
+              </div>
+            </div>
+
+            {/* Created */}
+
+            <div>
+              <p className="text-sm font-medium text-gray-500">
+                Created
+              </p>
+
+              <p className="mt-2 text-gray-900">
+                {new Date(
+                  project.createdAt,
+                ).toLocaleDateString()}
+              </p>
+            </div>
+
+            {/* Updated */}
+
+            <div>
+              <p className="text-sm font-medium text-gray-500">
+                Last Updated
+              </p>
+
+              <p className="mt-2 text-gray-900">
+                {new Date(
+                  project.updatedAt,
+                ).toLocaleDateString()}
+              </p>
+            </div>
+
+          </div>
+        </div>
+
+        {/* =========================
+            Tasks
+        ========================= */}
+
+        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+
+          <div className="flex items-center justify-between">
+
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900">
+                Tasks
+              </h2>
+
+              <p className="mt-1 text-sm text-gray-500">
+                Manage tasks for this project.
+              </p>
+            </div>
+
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() =>
+                setShowCreateTaskModal(true)
+              }
+            >
+              Create Task
+            </Button>
+
+          </div>
+
+          {/* Empty Tasks */}
+
+          {tasks.length === 0 ? (
+
+            <div className="py-12 text-center">
+
+              <p className="text-gray-500">
+                No tasks yet.
+              </p>
+
+              <p className="mt-1 text-sm text-gray-400">
+                Create your first task for this project.
+              </p>
+
+            </div>
+
+          ) : (
+
+            /* Tasks List */
+
+            <div className="mt-6 space-y-3">
+
+              {tasks.map((task) => (
+
+                <div
+                  key={task.id}
+                  className="rounded-xl border border-gray-200 p-5"
+                >
+
+                  <div className="flex items-start justify-between gap-4">
+
+                    {/* Task Information */}
+
+                    <div>
+
+                      <h3 className="font-semibold text-gray-900">
+                        {task.title}
+                      </h3>
+
+                      {task.description && (
+
+                        <p className="mt-2 text-sm text-gray-500">
+                          {task.description}
+                        </p>
+
+                      )}
+
+                    </div>
+
+                    {/* Task Labels */}
+
+                    <div className="flex gap-2">
+
+                      <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700">
+                        {task.status}
+                      </span>
+
+                      <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700">
+                        {task.priority}
+                      </span>
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+              ))}
+
+            </div>
+
+          )}
+
+        </div>
+
+      </div>
+
+      {/* =========================
+          Edit Project Modal
+      ========================= */}
+
+      {showEditModal && (
+
+        <EditProjectModal
+          project={project}
+          onClose={() =>
+            setShowEditModal(false)
+          }
+          onUpdated={handleProjectUpdated}
+        />
+
+      )}
+
+      {/* =========================
+          Create Task Modal
+      ========================= */}
+
+      {showCreateTaskModal && (
+
+        <CreateTaskModal
+          projectId={projectId}
+          onClose={() =>
+            setShowCreateTaskModal(false)
+          }
+          onCreated={fetchTasks}
+        />
+
+      )}
+
+    </DashboardLayout>
+  );
+}
