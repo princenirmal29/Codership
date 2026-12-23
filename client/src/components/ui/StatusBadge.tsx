@@ -1,12 +1,11 @@
-import { ProjectStatus } from "@/types/project";
-import { TaskStatus } from "@/types/task";
+import type { DashboardProjectStatus, DashboardTaskStatus } from "@/types/dashboard";
 
 interface StatusBadgeProps {
-  status: ProjectStatus | TaskStatus;
+  status: DashboardProjectStatus | DashboardTaskStatus;
 }
 
 const variants: Record<
-  ProjectStatus | TaskStatus,
+  DashboardProjectStatus | DashboardTaskStatus,
   { bg: string; text: string }
 >  = {
   Active: {

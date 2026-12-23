@@ -1,21 +1,13 @@
-export type ProjectStatus =
-  | "Active"
-  | "Completed"
-  | "Blocked"
-  | "Pending";
-
-export type ProjectPriority =
-  | "High"
-  | "Medium"
-  | "Low";
+// Project returned by the NestJS API (matches the Prisma Project model).
+export type ProjectStatus = "ACTIVE" | "COMPLETED" | "ARCHIVED";
 
 export interface Project {
-  project: string;
-  category: string;
-  owner: string;
-  initials: string;
+  id: string;
+  name: string;
+  description: string | null;
+  color: string;
   status: ProjectStatus;
-  priority: ProjectPriority;
-  dueDate: string;
-  progress: number;
+  ownerId: string;
+  createdAt: string;
+  updatedAt: string;
 }

@@ -2,9 +2,9 @@ import Checkbox from "@/components/ui/Checkbox";
 import Avatar from "@/components/ui/Avatar";
 import StatusBadge from "@/components/ui/StatusBadge";
 import PriorityBadge from "@/components/ui/PriorityBadge";
-import { Task } from "@/types/task";
+import type { DashboardTask } from "@/types/dashboard";
 
-interface TaskRowProps extends Task {}
+type TaskRowProps = DashboardTask;
 
 export default function TaskRow({
   title,

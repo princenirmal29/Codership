@@ -13,6 +13,9 @@ export default function DashboardPage() {
       <DashboardLayout>
         <main className="space-y-8 p-8">
           <HeroSection />
+          <p role="note" className="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm text-neutral-700">
+            Dashboard preview: statistics, activity and table rows are sample data, not your live project records yet.
+          </p>
           <StatsGrid />
           <DashboardAnalytics />
           <ProjectTable />

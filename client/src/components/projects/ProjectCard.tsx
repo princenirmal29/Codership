@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 
+
+import { useRouter } from "next/navigation";
+
+
 import { Project } from "@/types/project";
 import { projectService } from "@/services/project.service";
 
@@ -21,6 +25,8 @@ export default function ProjectCard({
 }: ProjectCardProps) {
   const [showEditModal, setShowEditModal] =
     useState(false);
+
+    const router = useRouter();
 
   const [deleting, setDeleting] =
     useState(false);
@@ -85,13 +91,12 @@ export default function ProjectCard({
           {/* Status */}
 
           <span
-            className={`rounded-full px-3 py-1 text-xs font-semibold ${
-              project.status === "ACTIVE"
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${project.status === "ACTIVE"
                 ? "bg-green-100 text-green-700"
                 : project.status === "COMPLETED"
                   ? "bg-blue-100 text-blue-700"
                   : "bg-gray-100 text-gray-700"
-            }`}
+              }`}
           >
             {project.status}
           </span>
@@ -116,6 +121,9 @@ export default function ProjectCard({
               type="button"
               variant="outline"
               size="sm"
+              onClick={() =>
+                router.push(`/projects/${project.id}`)
+              }
             >
               Open
             </Button>

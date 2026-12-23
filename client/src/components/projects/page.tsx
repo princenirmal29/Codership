@@ -1,38 +1,28 @@
-return (
-  <DashboardLayout>
-    <div className="space-y-8">
+import { Project } from "@/types/project";
 
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">
-            Projects
-          </h1>
+import ProjectCard from "./ProjectCard";
 
-          <p className="mt-2 text-gray-500">
-            Manage and organize your projects.
-          </p>
-        </div>
+type ProjectsGridProps = {
+  projects: Project[];
+  onUpdated: (updatedProject: Project) => void;
+  onDeleted: (projectId: string) => void;
+};
 
-        <NewProjectButton
-          onClick={() => setShowCreateModal(true)}
+export default function ProjectsGrid({
+  projects,
+  onUpdated,
+  onDeleted,
+}: ProjectsGridProps) {
+  return (
+    <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+      {projects.map((project) => (
+        <ProjectCard
+          key={project.id}
+          project={project}
+          onUpdated={onUpdated}
+          onDeleted={onDeleted}
         />
-      </div>
-
-      {projects.length === 0 ? (
-        <EmptyProjects />
-      ) : (
-        <ProjectsGrid
-          projects={projects}
-        />
-      )}
-
+      ))}
     </div>
-
-    {showCreateModal && (
-      <CreateProjectModal
-        onClose={() => setShowCreateModal(false)}
-        onCreated={fetchProjects}
-      />
-    )}
-  </DashboardLayout>
-);
+  );
+}

@@ -3,10 +3,10 @@ import Avatar from "@/components/ui/Avatar";
 import StatusBadge from "@/components/ui/StatusBadge";
 import PriorityBadge from "@/components/ui/PriorityBadge";
 import ProgressBar from "@/components/ui/ProgressBar";
-import { Project } from "@/types/project";
+import type { DashboardProject } from "@/types/dashboard";
 
 
-interface ProjectRowProps extends Project {}
+type ProjectRowProps = DashboardProject;
 export default function ProjectRow({
     project,
     category,

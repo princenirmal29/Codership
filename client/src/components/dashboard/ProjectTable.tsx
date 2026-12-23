@@ -1,5 +1,4 @@
 import ProjectRow from "./ProjectRow";
-import { Project } from "@/types/project";
 import { projects } from "@/data/projects";
 
 export default function ProjectTable() {

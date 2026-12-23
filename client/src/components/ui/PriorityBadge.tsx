@@ -1,7 +1,7 @@
-import { ProjectPriority } from "@/types/project";
+import type { DashboardPriority } from "@/types/dashboard";
 
 interface PriorityBadgeProps {
-  priority: ProjectPriority;
+  priority: DashboardPriority;
 }
 
 const variants = {

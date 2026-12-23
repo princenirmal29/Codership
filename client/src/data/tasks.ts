@@ -1,6 +1,6 @@
-import { Task } from "@/types/task";
+import type { DashboardTask } from "@/types/dashboard";
 
-export const tasks: Task[] = [
+export const tasks: DashboardTask[] = [
   {
     title: "Design Dashboard",
     project: "Codership",

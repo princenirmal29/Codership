@@ -1,6 +1,6 @@
-import { Project } from "@/types/project";
+import type { DashboardProject } from "@/types/dashboard";
 
-export const projects: Project[] = [
+export const projects: DashboardProject[] = [
   {
     project: "Codership",
     category: "Web Platform",
