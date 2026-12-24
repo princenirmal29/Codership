@@ -6,6 +6,8 @@ import DashboardLayout from "@/layouts/DashboardLayout";
 
 import { taskService } from "@/services/task.service";
 import { Task } from "@/types/task";
+import { getApiErrorMessage } from "@/services/api-error";
+import RequestError from "@/components/ui/RequestError";
 
 import TasksGrid from "@/components/tasks/TasksGrid";
 import EditTaskModal from "@/components/tasks/EditTaskModal";
@@ -32,12 +34,7 @@ export default function TasksPage() {
 
       setTasks(data);
     } catch (error) {
-      console.error(
-        "Failed to fetch tasks:",
-        error,
-      );
-
-      setError("Failed to load tasks");
+      setError(getApiErrorMessage(error, "Failed to load tasks"));
     } finally {
       setLoading(false);
     }
@@ -86,12 +83,7 @@ export default function TasksPage() {
         ),
       );
     } catch (error) {
-      console.error(
-        "Failed to delete task:",
-        error,
-      );
-
-      setError("Failed to delete task");
+      setError(getApiErrorMessage(error, "Failed to delete task"));
     }
   }
 
@@ -126,9 +118,7 @@ export default function TasksPage() {
         {/* Error */}
 
         {error && (
-          <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
-            {error}
-          </div>
+          <RequestError message={error} onRetry={fetchTasks} />
         )}
 
         {/* Empty State */}

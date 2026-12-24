@@ -8,6 +8,8 @@ import { useRouter } from "next/navigation";
 
 import { Project } from "@/types/project";
 import { projectService } from "@/services/project.service";
+import { getApiErrorMessage } from "@/services/api-error";
+import RequestError from "@/components/ui/RequestError";
 
 import EditProjectModal from "./EditProjectModal";
 import Button from "@/components/ui/Button";
@@ -30,6 +32,7 @@ export default function ProjectCard({
 
   const [deleting, setDeleting] =
     useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   async function handleDelete() {
     const confirmed = window.confirm(
@@ -42,6 +45,7 @@ export default function ProjectCard({
 
     try {
       setDeleting(true);
+      setDeleteError("");
 
       await projectService.deleteProject(
         project.id,
@@ -49,10 +53,7 @@ export default function ProjectCard({
 
       onDeleted(project.id);
     } catch (error) {
-      console.error(
-        "Failed to delete project:",
-        error,
-      );
+      setDeleteError(getApiErrorMessage(error, "Failed to delete project"));
     } finally {
       setDeleting(false);
     }
@@ -61,6 +62,7 @@ export default function ProjectCard({
   return (
     <>
       <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm transition hover:shadow-md">
+        {deleteError && <div className="mb-4"><RequestError message={deleteError} /></div>}
         {/* Top Section */}
 
         <div className="flex items-start justify-between">

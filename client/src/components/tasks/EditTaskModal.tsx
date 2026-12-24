@@ -1,5 +1,7 @@
 "use client";
 
+import { getApiErrorMessage } from "@/services/api-error";
+
 import { useState } from "react";
 
 import Button from "@/components/ui/Button";
@@ -68,16 +70,8 @@ export default function EditTaskModal({
       onUpdated(updatedTask);
 
       onClose();
-    } catch (error: any) {
-      console.error(
-        "UPDATE TASK ERROR:",
-        error,
-      );
-
-      setError(
-        error.response?.data?.message ??
-          "Failed to update task",
-      );
+    } catch (error) {
+      setError(getApiErrorMessage(error, "Failed to update task"));
     } finally {
       setLoading(false);
     }
@@ -211,7 +205,7 @@ export default function EditTaskModal({
           {/* Error */}
 
           {error && (
-            <p className="text-sm text-red-600">
+            <p role="alert" className="text-sm text-red-600">
               {error}
             </p>
           )}

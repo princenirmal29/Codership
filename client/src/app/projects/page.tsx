@@ -6,6 +6,8 @@ import DashboardLayout from "@/layouts/DashboardLayout";
 
 import { projectService } from "@/services/project.service";
 import { Project } from "@/types/project";
+import { getApiErrorMessage } from "@/services/api-error";
+import RequestError from "@/components/ui/RequestError";
 
 import ProjectsGrid from "@/components/projects/ProjectsGrid";
 import EmptyProjects from "@/components/projects/EmptyProjects";
@@ -15,21 +17,20 @@ import CreateProjectModal from "@/components/projects/CreateProjectModal";
 export default function ProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [showCreateModal, setShowCreateModal] =
     useState(false);
 
   async function fetchProjects() {
     try {
       setLoading(true);
+      setError("");
 
       const data = await projectService.getProjects();
 
       setProjects(data);
     } catch (error) {
-      console.error(
-        "Failed to fetch projects:",
-        error,
-      );
+      setError(getApiErrorMessage(error, "Failed to load projects"));
     } finally {
       setLoading(false);
     }
@@ -99,7 +100,9 @@ export default function ProjectsPage() {
 
         {/* Projects */}
 
-        {projects.length === 0 ? (
+        {error ? (
+          <RequestError message={error} onRetry={fetchProjects} />
+        ) : projects.length === 0 ? (
           <EmptyProjects />
         ) : (
          <ProjectsGrid

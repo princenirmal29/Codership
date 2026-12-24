@@ -10,6 +10,8 @@ import { taskService } from "@/services/task.service";
 
 import { Project } from "@/types/project";
 import { Task } from "@/types/task";
+import { getApiErrorMessage } from "@/services/api-error";
+import RequestError from "@/components/ui/RequestError";
 
 import EditProjectModal from "@/components/projects/EditProjectModal";
 import CreateTaskModal from "@/components/tasks/CreateTaskModal";
@@ -47,6 +49,8 @@ export default function ProjectDetailsPage() {
 
   const [tasks, setTasks] =
     useState<Task[]>([]);
+  const [tasksLoading, setTasksLoading] = useState(true);
+  const [tasksError, setTasksError] = useState("");
 
   const [
     showCreateTaskModal,
@@ -69,12 +73,8 @@ export default function ProjectDetailsPage() {
 
       setProject(data);
     } catch (error) {
-      console.error(
-        "Failed to fetch project:",
-        error,
-      );
-
-      setError("Failed to load project");
+      setProject(null);
+      setError(getApiErrorMessage(error, "Failed to load project"));
     } finally {
       setLoading(false);
     }
@@ -86,6 +86,8 @@ export default function ProjectDetailsPage() {
 
   async function fetchTasks() {
     try {
+      setTasksLoading(true);
+      setTasksError("");
       const data =
         await taskService.getTasks(
           projectId,
@@ -93,10 +95,9 @@ export default function ProjectDetailsPage() {
 
       setTasks(data);
     } catch (error) {
-      console.error(
-        "Failed to fetch tasks:",
-        error,
-      );
+      setTasksError(getApiErrorMessage(error, "Failed to load project tasks"));
+    } finally {
+      setTasksLoading(false);
     }
   }
 
@@ -152,14 +153,7 @@ export default function ProjectDetailsPage() {
 
       router.push("/projects");
     } catch (error) {
-      console.error(
-        "Failed to delete project:",
-        error,
-      );
-
-      setError(
-        "Failed to delete project",
-      );
+      setError(getApiErrorMessage(error, "Failed to delete project"));
     } finally {
       setDeleting(false);
     }
@@ -189,9 +183,7 @@ export default function ProjectDetailsPage() {
     return (
       <DashboardLayout>
         <div className="flex min-h-[300px] flex-col items-center justify-center">
-          <p className="text-red-500">
-            {error}
-          </p>
+          <RequestError message={error} onRetry={fetchProject} />
 
           <Button
             type="button"
@@ -288,9 +280,7 @@ export default function ProjectDetailsPage() {
         ========================= */}
 
         {error && (
-          <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
-            {error}
-          </div>
+          <RequestError message={error} />
         )}
 
         {/* =========================
@@ -427,7 +417,11 @@ export default function ProjectDetailsPage() {
 
           {/* Empty Tasks */}
 
-          {tasks.length === 0 ? (
+          {tasksLoading ? (
+            <p className="py-8 text-center text-sm text-gray-500">Loading tasks...</p>
+          ) : tasksError ? (
+            <RequestError message={tasksError} onRetry={fetchTasks} />
+          ) : tasks.length === 0 ? (
 
             <div className="py-12 text-center">
 

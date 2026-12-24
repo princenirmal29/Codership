@@ -1,5 +1,7 @@
 "use client";
 
+import { getApiErrorMessage } from "@/services/api-error";
+
 import { useState } from "react";
 
 import { projectService } from "@/services/project.service";
@@ -56,29 +58,11 @@ export default function EditProjectModal({
           },
         );
 
-      console.log(
-        "PROJECT UPDATED SUCCESSFULLY:",
-        updatedProject,
-      );
-
       onUpdated(updatedProject);
 
       onClose();
-    } catch (error: any) {
-      console.error(
-        "EDIT PROJECT ERROR:",
-        error,
-      );
-
-      console.error(
-        "EDIT PROJECT RESPONSE:",
-        error.response?.data,
-      );
-
-      setError(
-        error.response?.data?.message ??
-          "Failed to update project",
-      );
+    } catch (error) {
+      setError(getApiErrorMessage(error, "Failed to update project"));
     } finally {
       setLoading(false);
     }
@@ -205,7 +189,7 @@ export default function EditProjectModal({
           {/* Error */}
 
           {error && (
-            <p className="text-sm text-red-600">
+            <p role="alert" className="text-sm text-red-600">
               {error}
             </p>
           )}

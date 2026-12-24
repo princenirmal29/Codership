@@ -1,5 +1,7 @@
 "use client";
 
+import { getApiErrorMessage } from "@/services/api-error";
+
 import Link from "next/link";
 
 import { useState } from "react";
@@ -51,11 +53,8 @@ export default function RegisterPage() {
       });
 
       router.push("/auth/login");
-    } catch (error: any) {
-      setError(
-        error.response?.data?.message ??
-        "Registration failed",
-      );
+    } catch (error) {
+      setError(getApiErrorMessage(error, "Registration failed"));
     } finally {
       setLoading(false);
     }
@@ -133,7 +132,7 @@ export default function RegisterPage() {
           </label>
 
           {error && (
-            <p className="text-sm text-red-500">
+            <p role="alert" className="text-sm text-red-500">
               {error}
             </p>
           )}

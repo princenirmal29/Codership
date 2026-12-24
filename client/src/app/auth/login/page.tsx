@@ -1,5 +1,7 @@
 "use client";
 
+import { getApiErrorMessage } from "@/services/api-error";
+
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -32,18 +34,15 @@ export default function LoginPage() {
       setLoading(true);
       setError("");
 
-      const response = await AuthService.login({
+      await AuthService.login({
         email,
         password,
       });
       
 
       router.push("/dashboard");
-    } catch (error: any) {
-      setError(
-        error.response?.data?.message ??
-          "Login failed",
-      );
+    } catch (error) {
+      setError(getApiErrorMessage(error, "Login failed"));
     } finally {
       setLoading(false);
     }
@@ -98,7 +97,7 @@ export default function LoginPage() {
         </div>
 
         {error && (
-          <p className="text-sm text-red-500">
+          <p role="alert" className="text-sm text-red-500">
             {error}
           </p>
         )}

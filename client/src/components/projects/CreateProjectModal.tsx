@@ -1,5 +1,7 @@
 "use client";
 
+import { getApiErrorMessage } from "@/services/api-error";
+
 import { useState } from "react";
 import { projectService } from "@/services/project.service";
 
@@ -40,11 +42,8 @@ export default function CreateProjectModal({
 
       onCreated();
       onClose();
-    } catch (error: any) {
-      setError(
-        error.response?.data?.message ??
-          "Failed to create project",
-      );
+    } catch (error) {
+      setError(getApiErrorMessage(error, "Failed to create project"));
     } finally {
       setLoading(false);
     }
@@ -131,7 +130,7 @@ export default function CreateProjectModal({
           </div>
 
           {error && (
-            <p className="text-sm text-red-600">
+            <p role="alert" className="text-sm text-red-600">
               {error}
             </p>
           )}

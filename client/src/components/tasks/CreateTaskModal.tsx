@@ -1,5 +1,7 @@
 "use client";
 
+import { getApiErrorMessage } from "@/services/api-error";
+
 import { useState } from "react";
 
 import { taskService } from "@/services/task.service";
@@ -59,16 +61,8 @@ export default function CreateTaskModal({
 
       onCreated();
       onClose();
-    } catch (error: any) {
-      console.error(
-        "CREATE TASK ERROR:",
-        error,
-      );
-
-      setError(
-        error.response?.data?.message ??
-          "Failed to create task",
-      );
+    } catch (error) {
+      setError(getApiErrorMessage(error, "Failed to create task"));
     } finally {
       setLoading(false);
     }
@@ -191,7 +185,7 @@ export default function CreateTaskModal({
           </div>
 
           {error && (
-            <p className="text-sm text-red-600">
+            <p role="alert" className="text-sm text-red-600">
               {error}
             </p>
           )}
