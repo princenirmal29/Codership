@@ -1,69 +1,71 @@
 "use client";
 
-import {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  ReactNode,
-} from "react";
-
-import { AuthContextType } from "@/types/auth.types";
+import axios from "axios";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import type { AuthContextType, User } from "@/types/auth.types";
 import { AuthService } from "@/services/auth.service";
-import { User } from "@/types/auth.types";
+import { SESSION_EXPIRED_EVENT } from "@/services/api";
+import { getApiErrorMessage } from "@/services/api-error";
 
-export const AuthContext =
-  createContext<AuthContextType | null>(null);
+export const AuthContext = createContext<AuthContextType | null>(null);
 
-  interface AuthProviderProps {
-  children: ReactNode;
-}
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [sessionError, setSessionError] = useState("");
+  const generation = useRef(0);
 
-export function AuthProvider({
-  children,
-}: AuthProviderProps) {
-  const [user, setUser] =
-    useState<User | null>(null);
-
-  const [loading, setLoading] =
-    useState(true);
-
-    const fetchCurrentUser = async () => {
-  try {
-
-    const user = await AuthService.getProfile();
-
-    setUser(user);
-  } catch (error) {
-
-    setUser(null);
-  } finally {
+  const setAuthenticatedUser = useCallback((next: User | null) => {
+    generation.current++;
+    setUser(next);
+    setSessionError("");
     setLoading(false);
-  }
-};
+  }, []);
 
-const logout = async () => {
-  await AuthService.logout();
+  const fetchCurrentUser = useCallback(async () => {
+    const current = ++generation.current;
+    try {
+      const profile = await AuthService.getProfile();
+      if (generation.current === current) {
+        setUser(profile);
+        setSessionError("");
+      }
+    } catch (error) {
+      if (generation.current !== current) return;
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        setUser(null);
+        setSessionError("");
+      } else {
+        setSessionError(getApiErrorMessage(error, "Unable to verify your session"));
+      }
+    } finally {
+      if (generation.current === current) setLoading(false);
+    }
+  }, []);
 
-  setUser(null);
-};
+  const logout = async () => {
+    await AuthService.logout();
+    setAuthenticatedUser(null);
+  };
 
-useEffect(() => {
-  fetchCurrentUser();
-}, []);
+  useEffect(() => {
+    let active = true;
+    const onExpired = () => setAuthenticatedUser(null);
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    // Defer the initial network request until this effect is mounted; the
+    // cleanup also cancels the unused first mount in React Strict Mode.
+    queueMicrotask(() => { if (active) void fetchCurrentUser(); });
+    return () => {
+      active = false;
+      window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    };
+  }, [fetchCurrentUser, setAuthenticatedUser]);
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        loading,
-        isAuthenticated: !!user,
-
-        fetchCurrentUser,
-
-        logout,
-      }}
-    >
+    <AuthContext.Provider value={{
+      user, loading, sessionError, isAuthenticated: !!user,
+      fetchCurrentUser, setAuthenticatedUser, logout,
+    }}>
       {children}
     </AuthContext.Provider>
   );
@@ -71,12 +73,6 @@ useEffect(() => {
 
 export function useAuth() {
   const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error(
-      "useAuth must be used within AuthProvider",
-    );
-  }
-
+  if (!context) throw new Error("useAuth must be used within AuthProvider");
   return context;
 }

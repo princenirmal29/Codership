@@ -16,10 +16,8 @@ export class UsersService {
   }
 
   async findByEmail(email: string) {
-    return this.prisma.user.findUnique({
-      where: {
-        email,
-      },
+    return this.prisma.user.findFirst({
+      where: { email: { equals: email, mode: "insensitive" } },
     });
   }
 
@@ -54,4 +52,18 @@ async clearRefreshToken(userId: string) {
     },
   });
 }
+  async rotateRefreshToken(userId: string, previous: string, next: string) {
+    const result = await this.prisma.user.updateMany({
+      where: { id: userId, refreshToken: previous },
+      data: { refreshToken: next },
+    });
+    return result.count === 1;
+  }
+
+  async clearSession(userId: string, sid: string) {
+    await this.prisma.user.updateMany({
+      where: { id: userId, refreshToken: { startsWith: sid + ":" } },
+      data: { refreshToken: null },
+    });
+  }
 }

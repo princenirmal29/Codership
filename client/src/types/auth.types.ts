@@ -7,7 +7,9 @@ export interface User {
 export interface AuthContextType {
   user: User | null;
   loading: boolean;
+  sessionError: string;
   isAuthenticated: boolean;
   fetchCurrentUser: () => Promise<void>;
+  setAuthenticatedUser: (user: User | null) => void;
   logout: () => Promise<void>;
 }

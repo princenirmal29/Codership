@@ -1,4 +1,6 @@
-import Image from "next/image";
+"use client";
+
+import { useAuth } from "@/providers/AuthProvider";
 import SidebarItem from "./SidebarItem";
 import {
   GENERAL_MENU,
@@ -7,6 +9,7 @@ import {
 } from "@/constants/sidebar";
 
 export default function Sidebar() {
+  const { user } = useAuth();
   return (
     <aside className="w-[280px] border-r border-gray-200 bg-white">
       <div className="flex h-full flex-col px-5 py-6">
@@ -64,9 +67,9 @@ export default function Sidebar() {
             <div className="h-10 w-10 rounded-full bg-gray-300" />
 
             <div>
-              <p className="text-sm font-semibold">Prince</p>
+              <p className="text-sm font-semibold">{user?.fullName ?? "Developer"}</p>
               <p className="text-xs text-gray-500">
-                Frontend Developer
+                {user?.email ?? ""}
               </p>
             </div>
           </div>

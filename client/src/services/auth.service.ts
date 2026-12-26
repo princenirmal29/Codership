@@ -1,38 +1,21 @@
-import { api } from "./api";
+import { api, refreshSession } from "./api";
+import type { User } from "@/types/auth.types";
 
 export const AuthService = {
-  signup: async (data: {
-    fullName: string;
-    email: string;
-    password: string;
-  }) => {
-    const response = await api.post("/auth/signup", data);
+  async signup(data: { fullName: string; email: string; password: string }): Promise<User> {
+    const response = await api.post<User>("/auth/signup", data);
     return response.data;
   },
-
-  login: async (data: {
-    email: string;
-    password: string;
-  }) => {
-    const response = await api.post("/auth/login", data);
+  async login(data: { email: string; password: string }): Promise<{ user: User }> {
+    const response = await api.post<{ user: User }>("/auth/login", data);
     return response.data;
   },
-
-  logout: async () => {
-    const response = await api.post("/auth/logout");
+  async logout(): Promise<void> {
+    await api.post("/auth/logout");
+  },
+  async getProfile(): Promise<User> {
+    const response = await api.get<User>("/auth/me");
     return response.data;
   },
-
-  getProfile: async () => {
-    const response = await api.get("/auth/me");
-    return response.data;
-  },
-
-  refresh: async (refreshToken: string) => {
-    const response = await api.post("/auth/refresh", {
-      refreshToken,
-    });
-
-    return response.data;
-  },
+  refresh: refreshSession,
 };

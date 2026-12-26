@@ -7,17 +7,18 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { AuthService } from "@/services/auth.service";
+import { useAuth } from "@/providers/AuthProvider";
 
 import AuthContainer from "@/components/auth/AuthContainer";
 import AuthHeader from "@/components/auth/AuthHeader";
 import AuthDivider from "@/components/auth/AuthDivider";
 import TextInput from "@/components/auth/TextInput";
 import PasswordInput from "@/components/auth/PasswordInput";
-import Checkbox from "@/components/ui/Checkbox";
 import Button from "@/components/ui/Button";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { setAuthenticatedUser } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,13 +35,14 @@ export default function LoginPage() {
       setLoading(true);
       setError("");
 
-      await AuthService.login({
+      const { user } = await AuthService.login({
         email,
         password,
       });
       
 
-      router.push("/dashboard");
+      setAuthenticatedUser(user);
+      router.replace("/dashboard");
     } catch (error) {
       setError(getApiErrorMessage(error, "Login failed"));
     } finally {
@@ -83,17 +85,8 @@ export default function LoginPage() {
         />
 
         <div className="flex items-center justify-between">
-          <label className="flex items-center gap-2 text-sm text-neutral-700">
-            <Checkbox />
-            <span>Remember me</span>
-          </label>
 
-          <Link
-            href="/auth/forgot-password"
-            className="text-sm font-medium text-primary hover:text-primary-hover"
-          >
-            Forgot Password?
-          </Link>
+          <span className="text-xs text-neutral-500">Password recovery is not available yet.</span>
         </div>
 
         {error && (
@@ -105,6 +98,7 @@ export default function LoginPage() {
         <Button
           type="submit"
           fullWidth
+          disabled={loading}
         >
           {loading
             ? "Signing In..."
@@ -115,7 +109,7 @@ export default function LoginPage() {
       <AuthDivider />
 
       <p className="text-center text-sm text-neutral-500">
-        Don't have an account?{" "}
+        Don&apos;t have an account?{" "}
         <Link
           href="/auth/register"
           className="font-medium text-primary hover:underline"

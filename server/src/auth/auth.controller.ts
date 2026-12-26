@@ -1,89 +1,57 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Post,
-  Req,
-  Res,
-  UseGuards,
-} from "@nestjs/common";
-
-import type { Response } from "express";
+import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from "@nestjs/common";
+import type { CookieOptions, Request, Response } from "express";
 import { AuthService } from "./auth.service";
 import { SignupDto } from "./dto/signup.dto";
 import { LoginDto } from "./dto/login.dto";
-import { RefreshTokenDto } from "./dto/refresh-token.dto";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
+import { ACCESS_SECONDS, REFRESH_SECONDS } from "./session";
 
 @Controller("auth")
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  private cookieOptions(): CookieOptions {
+    return { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" };
+  }
+
+  private setCookies(res: Response, tokens: { accessToken: string; refreshToken: string }) {
+    res.cookie("accessToken", tokens.accessToken, { ...this.cookieOptions(), maxAge: ACCESS_SECONDS * 1000 });
+    res.cookie("refreshToken", tokens.refreshToken, { ...this.cookieOptions(), maxAge: REFRESH_SECONDS * 1000 });
+  }
+
   @Post("signup")
-  signup(@Body() signupDto: SignupDto) {
-    return this.authService.signup(signupDto);
+  signup(@Body() dto: SignupDto) {
+    return this.authService.signup(dto);
   }
 
   @Post("login")
-async login(
-  @Body() loginDto: LoginDto,
-  @Res({ passthrough: true }) res: Response,
-) {
-  const result = await this.authService.login(loginDto);
-
-  res.cookie("accessToken", result.accessToken, {
-    httpOnly: true,
-    secure: false,
-    sameSite: "lax",
-    maxAge: 1000 * 60 * 15,
-  });
-
-  res.cookie("refreshToken", result.refreshToken, {
-    httpOnly: true,
-    secure: false,
-    sameSite: "lax",
-    maxAge: 1000 * 60 * 60 * 24 * 7,
-  });
-
-  return {
-    user: result.user,
-  };
-}
+  @HttpCode(200)
+  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
+    const result = await this.authService.login(dto);
+    this.setCookies(res, result);
+    return { user: result.user };
+  }
 
   @UseGuards(JwtAuthGuard)
-@Get("me")
-getProfile(@Req() req: any) {
-  return req.user;
-}
+  @Get("me")
+  getProfile(@Req() req: Request) {
+    return req.user;
+  }
 
-@Post("logout")
-@UseGuards(JwtAuthGuard)
-async logout(
-  @Req() req: any,
-  @Res({ passthrough: true }) res: Response,
-) {
-  await this.authService.logout(req.user.id);
+  @Post("refresh")
+  @HttpCode(200)
+  async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const result = await this.authService.refresh(req.cookies?.refreshToken);
+    this.setCookies(res, result);
+    return { message: "Session refreshed" };
+  }
 
-  res.clearCookie("accessToken", {
-  httpOnly: true,
-  secure: false,
-  sameSite: "lax",
-});
-
-res.clearCookie("refreshToken", {
-  httpOnly: true,
-  secure: false,
-  sameSite: "lax",
-});
-
-  return {
-    message: "Logged out successfully",
-  };
-}
-
-
-@Post("refresh")
-refresh(@Body() refreshTokenDto: RefreshTokenDto) {
-  return this.authService.refresh(refreshTokenDto);
-}
+  @Post("logout")
+  @HttpCode(200)
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const result = await this.authService.logout(req.cookies?.accessToken, req.cookies?.refreshToken);
+    res.clearCookie("accessToken", this.cookieOptions());
+    res.clearCookie("refreshToken", this.cookieOptions());
+    return result;
+  }
 }

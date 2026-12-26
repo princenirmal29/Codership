@@ -1,3 +1,5 @@
+"use client";
+
 import {
   Bell,
   ChevronDown,
@@ -10,7 +12,11 @@ import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import SearchInput from "@/components/ui/SearchInput";
 import Avatar from "@/components/ui/Avatar";
+import { useAuth } from "@/providers/AuthProvider";
+import LogoutButton from "@/components/dashboard/LogoutButton";
 export default function Navbar() {
+  const { user } = useAuth();
+  const initials = user?.fullName.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "U";
   return (
 
 <header className="h-[72px] border-b border-gray-200 bg-white px-6">
@@ -52,15 +58,16 @@ export default function Navbar() {
 
      <button className="flex items-center gap-2 rounded-xl px-2 py-1 transition hover:bg-gray-50">
 
-        <Avatar initials="PR"/>
+        <Avatar initials={initials}/>
 
         <span className="text-sm font-medium">
-          Prince
+          {user?.fullName ?? "Developer"}
         </span>
 
         <ChevronDown size={18}/>
 
       </button>
+      <LogoutButton />
 
     </div>
 

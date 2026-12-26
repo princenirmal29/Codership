@@ -1,38 +1,21 @@
 "use client";
 
-import { ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 import { useRouter } from "next/navigation";
-
 import { useAuth } from "@/providers/AuthProvider";
+import RequestError from "@/components/ui/RequestError";
 
-interface ProtectedRouteProps {
-  children: ReactNode;
-}
-
-export default function ProtectedRoute({
-  children,
-}: ProtectedRouteProps) {
+export default function ProtectedRoute({ children }: { children: ReactNode }) {
   const router = useRouter();
-
-  const { loading, isAuthenticated } = useAuth();
+  const { loading, isAuthenticated, sessionError, fetchCurrentUser } = useAuth();
 
   useEffect(() => {
-    if (!loading && !isAuthenticated) {
-      router.replace("/auth/login");
-    }
-  }, [loading, isAuthenticated, router]);
+    if (!loading && !isAuthenticated && !sessionError) router.replace("/auth/login");
+  }, [loading, isAuthenticated, sessionError, router]);
 
-  if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        Loading...
-      </div>
-    );
+  if (loading) return <div className="flex h-screen items-center justify-center">Loading...</div>;
+  if (sessionError && !isAuthenticated) {
+    return <div className="mx-auto mt-20 max-w-lg p-4"><RequestError message={sessionError} onRetry={fetchCurrentUser} /></div>;
   }
-
-  if (!isAuthenticated) {
-    return null;
-  }
-
-  return <>{children}</>;
+  return isAuthenticated ? <>{children}</> : null;
 }
