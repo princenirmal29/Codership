@@ -3,6 +3,7 @@ import { CreateProjectDto } from "./dto/create-project.dto";
 import { UpdateProjectDto } from "./dto/update-project.dto";
 import { PrismaService } from "../prisma/prisma.service";
 import { ownedMutation, requireChanges } from "../prisma/owned-resource";
+import { projectScope } from "../prisma/project-access";
 
 @Injectable()
 export class ProjectsService {
@@ -14,25 +15,25 @@ export class ProjectsService {
     });
   }
 
-  findAll(ownerId: string) {
+  findAll(userId: string) {
     return this.prisma.project.findMany({
-      where: { ownerId }, orderBy: { createdAt: "desc" },
+      where: projectScope(userId, "read"), orderBy: { createdAt: "desc" },
     });
   }
 
-  async findOne(id: string, ownerId: string) {
-    const project = await this.prisma.project.findUnique({ where: { id, ownerId } });
+  async findOne(id: string, userId: string) {
+    const project = await this.prisma.project.findUnique({ where: { id, ...projectScope(userId, "read") } });
     if (!project) throw new NotFoundException("Project not found");
     return project;
   }
 
-  update(id: string, ownerId: string, dto: UpdateProjectDto) {
+  update(id: string, userId: string, dto: UpdateProjectDto) {
     const data = { name: dto.name, description: dto.description, color: dto.color, status: dto.status };
     requireChanges(data);
-    return ownedMutation(() => this.prisma.project.update({ where: { id, ownerId }, data }), "Project");
+    return ownedMutation(() => this.prisma.project.update({ where: { id, ...projectScope(userId, "manage") }, data }), "Project");
   }
 
-  remove(id: string, ownerId: string) {
-    return ownedMutation(() => this.prisma.project.delete({ where: { id, ownerId } }), "Project");
+  remove(id: string, userId: string) {
+    return ownedMutation(() => this.prisma.project.delete({ where: { id, ...projectScope(userId, "owner") } }), "Project");
   }
 }

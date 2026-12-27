@@ -21,6 +21,17 @@ Sign up and sign in normally. Auth tokens are HttpOnly cookies, not browser stor
 
 ## Project and task access
 
-Currently only a project's owner can list, read, edit or delete it and its tasks. A different signed-in user receives the same 404 response as for missing records. Project/task updates cannot transfer ownership or move a task to another project. Project deletion also deletes its tasks. Team membership and shared project permissions are introduced separately.
+Projects retain their original owner via `Project.ownerId`. Each accepted collaborator has at most one `ProjectMember` row (unique project and user), with role ADMIN or MEMBER. Deleting a project or a collaborator account removes its memberships. Existing projects and tasks require no backfill.
+
+| Capability | Owner | Admin | Member | Outsider |
+| --- | --- | --- | --- | --- |
+| List/read project and tasks | Yes | Yes | Yes | No |
+| Edit project settings | Yes | Yes | No | No |
+| Create/edit/delete tasks | Yes | Yes | No | No |
+| Delete project | Yes | No | No | No |
+
+Denied or missing records return 404. Project/task updates cannot transfer ownership, add members or move tasks between projects. Project deletion also deletes its tasks. Membership invitation/acceptance and membership management are separate upcoming features; there is no public API for creating a membership yet. Member task status permissions will be assignment-specific.
+
+After reviewing the new migration, apply it only to your configured development database with `npx prisma migrate deploy`, then run `npx prisma generate` from `server`. Back up valuable data before migrating. The migration is additive and has no data deletion or owner backfill.
 
 Project names (120 characters), task titles (160 characters), descriptions (4,000 characters), six-digit hex colors and enum statuses/priorities are validated by the API. Empty titles and unknown fields are rejected. Run the project/task HTTP contract tests using `npm test -- --runInBand projects/ownership.spec.ts`.

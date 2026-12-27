@@ -11,10 +11,24 @@ import { TasksService } from "../tasks/tasks.service";
 
 const missing = () => new Prisma.PrismaClientKnownRequestError("missing", { code: "P2025", clientVersion: "test" });
 
-describe("Project and task ownership HTTP contract", () => {
+describe("Project and task role-based HTTP contract", () => {
   let app: INestApplication;
   const project = { id: "p1", ownerId: "owner", name: "Project", color: "#123456" };
   const task = { id: "t1", projectId: "p1", title: "Task", status: "TODO", priority: "MEDIUM" };
+  const members = new Map<string, string>();
+  type Scope = { ownerId?: string; OR?: Scope[]; members?: { some: { userId: string; role?: string } } };
+  const permitted = (scope: Scope): boolean => {
+    if (scope.ownerId !== undefined) return scope.ownerId === project.ownerId;
+    if (scope.OR) return scope.OR.some(permitted);
+    if (scope.members) {
+      const { userId, role } = scope.members.some;
+      return members.has(userId) && (!role || members.get(userId) === role);
+    }
+    return false;
+  };
+  const manageScope = (userId: string) => ({
+    OR: [{ ownerId: userId }, { members: { some: { userId, role: "ADMIN" } } }],
+  });
   const prisma = {
     project: { create: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn(), delete: jest.fn() },
     task: { create: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn(), delete: jest.fn() },
@@ -38,19 +52,22 @@ describe("Project and task ownership HTTP contract", () => {
   afterAll(async () => { await app.close(); });
   beforeEach(() => {
     jest.resetAllMocks();
+    members.clear();
+    members.set("admin", "ADMIN");
+    members.set("member", "MEMBER");
     prisma.project.create.mockResolvedValue(project);
-    prisma.project.findMany.mockImplementation(({ where }) => Promise.resolve(where.ownerId === "owner" ? [project] : []));
-    prisma.project.findUnique.mockImplementation(({ where }) => Promise.resolve(where.id === "p1" && where.ownerId === "owner" ? project : null));
+    prisma.project.findMany.mockImplementation(({ where }) => Promise.resolve(permitted(where) ? [project] : []));
+    prisma.project.findUnique.mockImplementation(({ where }) => Promise.resolve(where.id === "p1" && permitted(where) ? project : null));
     for (const method of [prisma.project.update, prisma.project.delete]) {
-      method.mockImplementation(({ where, data }) => where.id === "p1" && where.ownerId === "owner"
+      method.mockImplementation(({ where, data }) => where.id === "p1" && permitted(where)
         ? Promise.resolve({ ...project, ...data }) : Promise.reject(missing()));
     }
-    prisma.task.create.mockImplementation(({ data }) => data.project.connect.id === "p1" && data.project.connect.ownerId === "owner"
+    prisma.task.create.mockImplementation(({ data }) => data.project.connect.id === "p1" && permitted(data.project.connect)
       ? Promise.resolve(task) : Promise.reject(missing()));
-    prisma.task.findMany.mockImplementation(({ where }) => Promise.resolve(where.project.ownerId === "owner" ? [task] : []));
-    prisma.task.findUnique.mockImplementation(({ where }) => Promise.resolve(where.id === "t1" && where.project.ownerId === "owner" ? task : null));
+    prisma.task.findMany.mockImplementation(({ where }) => Promise.resolve(permitted(where.project) ? [task] : []));
+    prisma.task.findUnique.mockImplementation(({ where }) => Promise.resolve(where.id === "t1" && permitted(where.project) ? task : null));
     for (const method of [prisma.task.update, prisma.task.delete]) {
-      method.mockImplementation(({ where, data }) => where.id === "t1" && where.project.ownerId === "owner"
+      method.mockImplementation(({ where, data }) => where.id === "t1" && permitted(where.project)
         ? Promise.resolve({ ...task, ...data }) : Promise.reject(missing()));
     }
   });
@@ -74,7 +91,7 @@ describe("Project and task ownership HTTP contract", () => {
   });
   it("persists project status while rejecting null or unknown fields and empty updates", async () => {
     await http().patch("/projects/p1").set("x-test-user", "owner").send({ status: "ARCHIVED" }).expect(200);
-    expect(prisma.project.update).toHaveBeenCalledWith({ where: { id: "p1", ownerId: "owner" }, data: { name: undefined, description: undefined, color: undefined, status: "ARCHIVED" } });
+    expect(prisma.project.update).toHaveBeenCalledWith({ where: { id: "p1", ...manageScope("owner") }, data: { name: undefined, description: undefined, color: undefined, status: "ARCHIVED" } });
     for (const data of [{ status: "UNKNOWN" }, { status: null }, { name: null }, { name: " " }, {}, { ownerId: "outsider" }]) {
       await http().patch("/projects/p1").set("x-test-user", "owner").send(data).expect(400);
     }
@@ -88,7 +105,7 @@ describe("Project and task ownership HTTP contract", () => {
   it("requires owned connection for task creation and validates values", async () => {
     const body = { title: " Task ", projectId: "p1", priority: "HIGH" };
     await http().post("/tasks").set("x-test-user", "owner").send(body).expect(201);
-    expect(prisma.task.create).toHaveBeenCalledWith({ data: { title: "Task", description: undefined, status: undefined, priority: "HIGH", project: { connect: { id: "p1", ownerId: "owner" } } } });
+    expect(prisma.task.create).toHaveBeenCalledWith({ data: { title: "Task", description: undefined, status: undefined, priority: "HIGH", project: { connect: { id: "p1", ...manageScope("owner") } } } });
     await http().post("/tasks").set("x-test-user", "outsider").send(body).expect(404);
     for (const invalid of [{ ...body, title: " " }, { ...body, priority: null }, { ...body, status: "bad" }, { ...body, projectId: [] }]) {
       await http().post("/tasks").set("x-test-user", "owner").send(invalid).expect(400);
@@ -107,11 +124,41 @@ describe("Project and task ownership HTTP contract", () => {
     await http().patch("/tasks/t1").set("x-test-user", "outsider").send({ status: "DONE" }).expect(404);
     await http().delete("/tasks/t1").set("x-test-user", "outsider").expect(404);
     await http().patch("/tasks/t1").set("x-test-user", "owner").send({ status: "DONE", priority: "HIGH" }).expect(200);
-    expect(prisma.task.update).toHaveBeenLastCalledWith({ where: { id: "t1", project: { ownerId: "owner" } }, data: { title: undefined, description: undefined, status: "DONE", priority: "HIGH" } });
+    expect(prisma.task.update).toHaveBeenLastCalledWith({ where: { id: "t1", project: manageScope("owner") }, data: { title: undefined, description: undefined, status: "DONE", priority: "HIGH" } });
     for (const invalid of [{ projectId: "p2" }, { title: " " }, { priority: null }, {}, { title: null }]) {
       await http().patch("/tasks/t1").set("x-test-user", "owner").send(invalid).expect(400);
     }
     await http().delete("/tasks/t1").set("x-test-user", "owner").expect(200);
+  });
+  it.each(["owner", "admin", "member"])("allows %s to read shared projects and tasks", async user => {
+    await http().get("/projects").set("x-test-user", user).expect(200, [project]);
+    await http().get("/projects/p1").set("x-test-user", user).expect(200, project);
+    await http().get("/tasks?projectId=p1").set("x-test-user", user).expect(200, [task]);
+    await http().get("/tasks/t1").set("x-test-user", user).expect(200, task);
+  });
+  it("allows admins to manage settings and tasks but never delete a project", async () => {
+    await http().patch("/projects/p1").set("x-test-user", "admin").send({ name: "Managed" }).expect(200);
+    await http().delete("/projects/p1").set("x-test-user", "admin").expect(404);
+    await http().post("/tasks").set("x-test-user", "admin").send({ title: "New task", projectId: "p1" }).expect(201);
+    await http().patch("/tasks/t1").set("x-test-user", "admin").send({ status: "DONE" }).expect(200);
+    await http().delete("/tasks/t1").set("x-test-user", "admin").expect(200);
+  });
+  it("keeps members read-only and prevents membership/role injection", async () => {
+    await http().patch("/projects/p1").set("x-test-user", "member").send({ name: "No" }).expect(404);
+    await http().delete("/projects/p1").set("x-test-user", "member").expect(404);
+    await http().post("/tasks").set("x-test-user", "member").send({ title: "No", projectId: "p1" }).expect(404);
+    await http().patch("/tasks/t1").set("x-test-user", "member").send({ status: "DONE" }).expect(404);
+    await http().delete("/tasks/t1").set("x-test-user", "member").expect(404);
+    await http().patch("/projects/p1").set("x-test-user", "owner").send({ members: [{ userId: "outsider", role: "ADMIN" }] }).expect(400);
+  });
+  it("rechecks membership after downgrade or revocation", async () => {
+    await http().patch("/tasks/t1").set("x-test-user", "admin").send({ status: "DONE" }).expect(200);
+    members.set("admin", "MEMBER");
+    await http().patch("/tasks/t1").set("x-test-user", "admin").send({ status: "TODO" }).expect(404);
+    await http().get("/tasks/t1").set("x-test-user", "admin").expect(200);
+    members.delete("admin");
+    await http().get("/tasks/t1").set("x-test-user", "admin").expect(404);
+    await http().get("/projects").set("x-test-user", "admin").expect(200, []);
   });
   it("does not allow requests without authentication", async () => {
     await http().get("/projects").expect(403);
