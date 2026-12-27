@@ -15,6 +15,8 @@ import RequestError from "@/components/ui/RequestError";
 
 import EditProjectModal from "@/components/projects/EditProjectModal";
 import CreateTaskModal from "@/components/tasks/CreateTaskModal";
+import EditTaskModal from "@/components/tasks/EditTaskModal";
+import TasksGrid from "@/components/tasks/TasksGrid";
 
 import Button from "@/components/ui/Button";
 
@@ -51,6 +53,8 @@ export default function ProjectDetailsPage() {
     useState<Task[]>([]);
   const [tasksLoading, setTasksLoading] = useState(true);
   const [tasksError, setTasksError] = useState("");
+  const [taskMutationError, setTaskMutationError] = useState("");
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
 
   const [
     showCreateTaskModal,
@@ -88,6 +92,7 @@ export default function ProjectDetailsPage() {
     try {
       setTasksLoading(true);
       setTasksError("");
+      setTaskMutationError("");
       const data =
         await taskService.getTasks(
           projectId,
@@ -95,6 +100,7 @@ export default function ProjectDetailsPage() {
 
       setTasks(data);
     } catch (error) {
+      setTasks([]);
       setTasksError(getApiErrorMessage(error, "Failed to load project tasks"));
     } finally {
       setTasksLoading(false);
@@ -136,7 +142,7 @@ export default function ProjectDetailsPage() {
     }
 
     const confirmed = window.confirm(
-      `Are you sure you want to delete "${project.name}"?`,
+      `Delete "${project.name}" and all its tasks? This cannot be undone.`,
     );
 
     if (!confirmed) {
@@ -156,6 +162,23 @@ export default function ProjectDetailsPage() {
       setError(getApiErrorMessage(error, "Failed to delete project"));
     } finally {
       setDeleting(false);
+    }
+  }
+
+  function handleTaskUpdated(updatedTask: Task) {
+    setTasks(current => current.map(task => task.id === updatedTask.id ? updatedTask : task));
+    setSelectedTask(null);
+    setTaskMutationError("");
+  }
+
+  async function handleTaskDelete(task: Task) {
+    if (!window.confirm(`Delete "${task.title}"?`)) return;
+    setTaskMutationError("");
+    try {
+      await taskService.deleteTask(task.id);
+      setTasks(current => current.filter(item => item.id !== task.id));
+    } catch (error) {
+      setTaskMutationError(getApiErrorMessage(error, "Failed to delete task"));
     }
   }
 
@@ -437,57 +460,9 @@ export default function ProjectDetailsPage() {
 
           ) : (
 
-            /* Tasks List */
-
-            <div className="mt-6 space-y-3">
-
-              {tasks.map((task) => (
-
-                <div
-                  key={task.id}
-                  className="rounded-xl border border-gray-200 p-5"
-                >
-
-                  <div className="flex items-start justify-between gap-4">
-
-                    {/* Task Information */}
-
-                    <div>
-
-                      <h3 className="font-semibold text-gray-900">
-                        {task.title}
-                      </h3>
-
-                      {task.description && (
-
-                        <p className="mt-2 text-sm text-gray-500">
-                          {task.description}
-                        </p>
-
-                      )}
-
-                    </div>
-
-                    {/* Task Labels */}
-
-                    <div className="flex gap-2">
-
-                      <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700">
-                        {task.status}
-                      </span>
-
-                      <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700">
-                        {task.priority}
-                      </span>
-
-                    </div>
-
-                  </div>
-
-                </div>
-
-              ))}
-
+            <div className="mt-6">
+              {taskMutationError && <RequestError message={taskMutationError} />}
+              <TasksGrid tasks={tasks} onEdit={setSelectedTask} onDelete={handleTaskDelete} />
             </div>
 
           )}
@@ -515,6 +490,10 @@ export default function ProjectDetailsPage() {
       {/* =========================
           Create Task Modal
       ========================= */}
+
+      {selectedTask && (
+        <EditTaskModal task={selectedTask} onClose={() => setSelectedTask(null)} onUpdated={handleTaskUpdated} />
+      )}
 
       {showCreateTaskModal && (
 

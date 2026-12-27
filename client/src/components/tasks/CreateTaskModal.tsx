@@ -103,6 +103,8 @@ export default function CreateTaskModal({
 
             <input
               type="text"
+              required
+              maxLength={160}
               value={title}
               onChange={(e) =>
                 setTitle(e.target.value)
@@ -119,6 +121,7 @@ export default function CreateTaskModal({
 
             <textarea
               value={description}
+              maxLength={4000}
               onChange={(e) =>
                 setDescription(e.target.value)
               }

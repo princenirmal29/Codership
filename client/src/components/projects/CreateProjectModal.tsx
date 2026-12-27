@@ -83,6 +83,8 @@ export default function CreateProjectModal({
 
             <input
               type="text"
+              required
+              maxLength={120}
               value={name}
               onChange={(e) =>
                 setName(e.target.value)
@@ -99,6 +101,7 @@ export default function CreateProjectModal({
 
             <textarea
               value={description}
+              maxLength={4000}
               onChange={(e) =>
                 setDescription(e.target.value)
               }

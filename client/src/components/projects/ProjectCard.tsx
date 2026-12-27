@@ -36,7 +36,7 @@ export default function ProjectCard({
 
   async function handleDelete() {
     const confirmed = window.confirm(
-      `Are you sure you want to delete "${project.name}"?`,
+      `Delete "${project.name}" and all its tasks? This cannot be undone.`,
     );
 
     if (!confirmed) {

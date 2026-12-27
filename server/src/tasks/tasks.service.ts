@@ -1,152 +1,50 @@
-import {
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
-
+import { Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
-
+import { ownedMutation, requireChanges } from "../prisma/owned-resource";
 import { CreateTaskDto } from "./dto/create-task.dto";
 import { UpdateTaskDto } from "./dto/update-task.dto";
 
 @Injectable()
 export class TasksService {
-  constructor(
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
-  // Create Task
-  async create(
-    createTaskDto: CreateTaskDto,
-    ownerId: string,
-  ) {
-    const project =
-      await this.prisma.project.findFirst({
-        where: {
-          id: createTaskDto.projectId,
-          ownerId,
-        },
+  create(dto: CreateTaskDto, ownerId: string) {
+    return ownedMutation(() => this.prisma.task.create({
+      data: {
+        title: dto.title, description: dto.description, status: dto.status, priority: dto.priority,
+        project: { connect: { id: dto.projectId, ownerId } },
+      },
+    }), "Project");
+  }
+
+  async findAll(projectId: string | undefined, ownerId: string) {
+    if (projectId !== undefined) {
+      const project = await this.prisma.project.findUnique({
+        where: { id: projectId, ownerId }, select: { id: true },
       });
-
-    if (!project) {
-      throw new NotFoundException(
-        "Project not found",
-      );
+      if (!project) throw new NotFoundException("Project not found");
     }
-
-    return this.prisma.task.create({
-      data: createTaskDto,
+    return this.prisma.task.findMany({
+      where: { project: { ownerId }, ...(projectId !== undefined ? { projectId } : {}) },
+      orderBy: { createdAt: "desc" }, include: { project: true },
     });
   }
 
-// Get All Tasks
-async findAll(
-  projectId: string | undefined,
-  ownerId: string,
-) {
-  return this.prisma.task.findMany({
-    where: {
-      project: {
-        ownerId,
-      },
-
-      ...(projectId && {
-        projectId,
-      }),
-    },
-
-    orderBy: {
-      createdAt: "desc",
-    },
-
-    include: {
-      project: true,
-    },
-  });
-}
-
-  // Get One Task
-  async findOne(
-    id: string,
-    ownerId: string,
-  ) {
-    const task =
-      await this.prisma.task.findFirst({
-        where: {
-          id,
-
-          project: {
-            ownerId,
-          },
-        },
-      });
-
-    if (!task) {
-      throw new NotFoundException(
-        "Task not found",
-      );
-    }
-
+  async findOne(id: string, ownerId: string) {
+    const task = await this.prisma.task.findUnique({ where: { id, project: { ownerId } } });
+    if (!task) throw new NotFoundException("Task not found");
     return task;
   }
 
-  // Update Task
-  async update(
-    id: string,
-    ownerId: string,
-    updateTaskDto: UpdateTaskDto,
-  ) {
-    const task =
-      await this.prisma.task.findFirst({
-        where: {
-          id,
-
-          project: {
-            ownerId,
-          },
-        },
-      });
-
-    if (!task) {
-      throw new NotFoundException(
-        "Task not found",
-      );
-    }
-
-    return this.prisma.task.update({
-      where: {
-        id,
-      },
-
-      data: updateTaskDto,
-    });
+  update(id: string, ownerId: string, dto: UpdateTaskDto) {
+    const data = { title: dto.title, description: dto.description, status: dto.status, priority: dto.priority };
+    requireChanges(data);
+    return ownedMutation(() => this.prisma.task.update({
+      where: { id, project: { ownerId } }, data,
+    }), "Task");
   }
 
-  // Delete Task
-  async remove(
-    id: string,
-    ownerId: string,
-  ) {
-    const task =
-      await this.prisma.task.findFirst({
-        where: {
-          id,
-
-          project: {
-            ownerId,
-          },
-        },
-      });
-
-    if (!task) {
-      throw new NotFoundException(
-        "Task not found",
-      );
-    }
-
-    return this.prisma.task.delete({
-      where: {
-        id,
-      },
-    });
+  remove(id: string, ownerId: string) {
+    return ownedMutation(() => this.prisma.task.delete({ where: { id, project: { ownerId } } }), "Task");
   }
 }

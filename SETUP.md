@@ -18,3 +18,9 @@ The default development URLs are client http://localhost:3000 and API http://loc
 ## Session behavior
 
 Sign up and sign in normally. Auth tokens are HttpOnly cookies, not browser storage or JSON response fields. The short-lived access token is automatically refreshed; refresh tokens rotate and the previous token is rejected. Logging out revokes the matching server-side session, even when the access token has expired. One active login per account is supported; a new login revokes the previous session. Older pre-upgrade sessions require a fresh sign-in. Password recovery and multi-device sessions are not implemented yet.
+
+## Project and task access
+
+Currently only a project's owner can list, read, edit or delete it and its tasks. A different signed-in user receives the same 404 response as for missing records. Project/task updates cannot transfer ownership or move a task to another project. Project deletion also deletes its tasks. Team membership and shared project permissions are introduced separately.
+
+Project names (120 characters), task titles (160 characters), descriptions (4,000 characters), six-digit hex colors and enum statuses/priorities are validated by the API. Empty titles and unknown fields are rejected. Run the project/task HTTP contract tests using `npm test -- --runInBand projects/ownership.spec.ts`.

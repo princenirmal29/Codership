@@ -18,6 +18,7 @@ import { TasksService } from "./tasks.service";
 
 import { CreateTaskDto } from "./dto/create-task.dto";
 import { UpdateTaskDto } from "./dto/update-task.dto";
+import { ListTaskDto } from "./dto/list-task.dto";
 
 @UseGuards(JwtAuthGuard)
 @Controller("tasks")
@@ -44,7 +45,7 @@ export class TasksController {
 
 @Get()
 findAll(
-  @Query("projectId") projectId: string | undefined,
+  @Query() query: ListTaskDto,
 
   @Req()
   req: Request & {
@@ -54,7 +55,7 @@ findAll(
   },
 ) {
   return this.tasksService.findAll(
-    projectId,
+    query.projectId,
     req.user.id,
   );
 }

@@ -1,28 +1,7 @@
-import {
-  IsEnum,
-  IsOptional,
-  IsString,
-} from "class-validator";
+import { OmitType, PartialType } from "@nestjs/mapped-types";
+import { CreateTaskDto } from "./create-task.dto";
 
-import {
-  TaskPriority,
-  TaskStatus,
-} from "./create-task.dto";
-
-export class UpdateTaskDto {
-  @IsOptional()
-  @IsString()
-  title?: string;
-
-  @IsOptional()
-  @IsString()
-  description?: string;
-
-  @IsOptional()
-  @IsEnum(TaskStatus)
-  status?: TaskStatus;
-
-  @IsOptional()
-  @IsEnum(TaskPriority)
-  priority?: TaskPriority;
-}
+export class UpdateTaskDto extends PartialType(
+  OmitType(CreateTaskDto, ["projectId"] as const),
+  { skipNullProperties: false },
+) {}

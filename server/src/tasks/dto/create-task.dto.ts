@@ -1,40 +1,30 @@
-import {
-  IsEnum,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-} from "class-validator";
-
-export enum TaskStatus {
-  TODO = "TODO",
-  IN_PROGRESS = "IN_PROGRESS",
-  DONE = "DONE",
-}
-
-export enum TaskPriority {
-  LOW = "LOW",
-  MEDIUM = "MEDIUM",
-  HIGH = "HIGH",
-}
+import { TaskPriority, TaskStatus } from "@prisma/client";
+import { Transform } from "class-transformer";
+import { IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateIf } from "class-validator";
 
 export class CreateTaskDto {
+  @Transform(({ value }) => typeof value === "string" ? value.trim() : value)
+  @IsString()
   @IsNotEmpty()
-  @IsString()
-  title: string;
+  @MaxLength(160)
+  title!: string;
 
+  @Transform(({ value }) => typeof value === "string" ? value.trim() : value)
   @IsOptional()
   @IsString()
-  description?: string;
+  @MaxLength(4000)
+  description?: string | null;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsEnum(TaskStatus)
   status?: TaskStatus;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsEnum(TaskPriority)
   priority?: TaskPriority;
 
-  @IsNotEmpty()
   @IsString()
-  projectId: string;
+  @IsNotEmpty()
+  @MaxLength(128)
+  projectId!: string;
 }
