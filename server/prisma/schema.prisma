@@ -23,6 +23,7 @@ model User {
   updatedAt    DateTime  @updatedAt
   projects     Project[]
   memberships  ProjectMember[]
+  collaborationRequests CollaborationRequest[]
 }
 
 model Project {
@@ -37,6 +38,8 @@ model Project {
 
   tasks Task[]
   members ProjectMember[]
+  acceptingApplications Boolean @default(false)
+  collaborationRequests CollaborationRequest[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -86,4 +89,35 @@ model ProjectMember {
 
   @@id([projectId, userId])
   @@index([userId])
+}
+
+enum CollaborationRequestKind {
+  INVITATION
+  APPLICATION
+}
+
+enum CollaborationRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+}
+
+// One current request per project and applicant/invitee. A new request after a
+// terminal decision receives a new ID, so old actions cannot decide it.
+model CollaborationRequest {
+  id        String                     @id @default(cuid())
+  projectId String
+  userId    String
+  kind      CollaborationRequestKind
+  status    CollaborationRequestStatus @default(PENDING)
+  createdAt DateTime                   @default(now())
+  decidedAt DateTime?
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([userId, status])
+  @@index([projectId, status])
 }

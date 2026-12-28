@@ -30,8 +30,40 @@ Projects retain their original owner via `Project.ownerId`. Each accepted collab
 | Create/edit/delete tasks | Yes | Yes | No | No |
 | Delete project | Yes | No | No | No |
 
-Denied or missing records return 404. Project/task updates cannot transfer ownership, add members or move tasks between projects. Project deletion also deletes its tasks. Membership invitation/acceptance and membership management are separate upcoming features; there is no public API for creating a membership yet. Member task status permissions will be assignment-specific.
+Denied or missing records return 404. Project/task updates cannot transfer ownership, add members or move tasks between projects. Project deletion also deletes its tasks. Membership is granted through the invitation/application lifecycle below; there is no direct client API to create a membership or choose its role. Member task status permissions will be assignment-specific.
 
 After reviewing the new migration, apply it only to your configured development database with `npx prisma migrate deploy`, then run `npx prisma generate` from `server`. Back up valuable data before migrating. The migration is additive and has no data deletion or owner backfill.
 
 Project names (120 characters), task titles (160 characters), descriptions (4,000 characters), six-digit hex colors and enum statuses/priorities are validated by the API. Empty titles and unknown fields are rejected. Run the project/task HTTP contract tests using `npm test -- --runInBand projects/ownership.spec.ts`.
+
+## Invitations and applications
+
+New projects are closed to applications by default. The owner may opt an active
+project into the limited discovery list (only ID and name). Project details and
+tasks remain private until a request is accepted. Invitations are in-app to
+existing accounts; no email is sent. All endpoints require a signed-in user.
+
+| Method and route | Body / access |
+| --- | --- |
+| POST /projects/:id/invitations | Owner, `{"email":"developer@example.test"}` |
+| PATCH /projects/:id/applications/settings | Owner, `{"acceptingApplications":true}` |
+| GET /collaboration/open-projects | Signed-in users, active opt-in project summaries |
+| POST /projects/:id/applications | Applicant, empty body `{}` |
+| GET /projects/:id/requests | Owner, current invitation/application records |
+| GET /collaboration/requests | Invitee/applicant, own records |
+| PATCH /collaboration/requests/:id | `{"decision":"ACCEPTED"}`, REJECTED or CANCELLED |
+
+The invitee accepts/rejects an invitation; the owner accepts/rejects an
+application. The initiator may cancel a pending request. Only an active project
+can accept a request. Closing applications blocks new applications, not already
+pending decisions. Admins and members cannot manage requests. Accepting atomically
+creates a MEMBER link; clients cannot inject an Admin role. Duplicate pending
+requests and repeated decisions return 409; strangers receive 404. Reissuing
+after a terminal decision replaces the current record with a new request ID
+so stale decisions cannot act on it. No membership is granted on rejection or
+cancellation. These APIs form the backend for the team workspace UI.
+
+The additional migration is additive; existing memberships and projects stay
+intact and closed to applications. Review and apply it to your own development
+database as above, then regenerate Prisma Client. Run
+`npm test -- --runInBand collaboration.spec.ts ownership.spec.ts`.
