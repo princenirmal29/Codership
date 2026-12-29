@@ -67,3 +67,9 @@ The additional migration is additive; existing memberships and projects stay
 intact and closed to applications. Review and apply it to your own development
 database as above, then regenerate Prisma Client. Run
 `npm test -- --runInBand collaboration.spec.ts ownership.spec.ts`.
+
+### Team workspace (Day 7)
+
+After applying the existing migrations to your development database, start both services, sign in, open **Projects**, select **Open** on a project and find **Project Team**. The owner can invite an existing account by email, open/close applications, decide join requests, promote/demote admins, and remove collaborators. The owner cannot be edited or removed. Admins manage projects and tasks but not team membership; members can view the team and tasks. The Team sidebar page contains invitations, applications, joined teams and opt-in project discovery. To test invitations, sign in as a different registered account in a separate browser profile, open Team, accept the invitation, and open the project; refresh the owner's team list to see the new member. Invitations are in-app, not emailed. Role changes and removal are enforced on subsequent server requests. Refresh the project to update visible controls after another account changes your access.
+
+Team endpoints (authenticated): GET /projects/:projectId/members, PATCH /projects/:projectId/members/:userId with `{"role":"ADMIN"}` or `{"role":"MEMBER"}`, DELETE /projects/:projectId/members/:userId. Member lists expose only name, ID, role and joined date; no email, password or token. Project list/detail responses include the current viewer's role. No new migration is needed for Day 7.

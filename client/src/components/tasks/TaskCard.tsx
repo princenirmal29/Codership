@@ -5,9 +5,9 @@ import Button from "@/components/ui/Button";
 type TaskCardProps = {
   task: Task;
 
-  onEdit: (task: Task) => void;
+  onEdit?: (task: Task) => void;
 
-  onDelete: (task: Task) => void;
+  onDelete?: (task: Task) => void;
 };
 
 export default function TaskCard({
@@ -67,25 +67,25 @@ export default function TaskCard({
 
           {/* Edit */}
 
-          <Button
+          {onEdit && <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => onEdit(task)}
           >
             Edit
-          </Button>
+          </Button>}
 
           {/* Delete */}
 
-          <Button
+          {onDelete && <Button
             type="button"
             variant="danger"
             size="sm"
             onClick={() => onDelete(task)}
           >
             Delete
-          </Button>
+          </Button>}
 
         </div>
 

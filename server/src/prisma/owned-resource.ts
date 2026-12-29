@@ -9,7 +9,7 @@ export function requireChanges(data: object) {
 
 export async function ownedMutation<T>(
   operation: () => Promise<T>,
-  resource: "Project" | "Task",
+  resource: "Project" | "Task" | "Project member",
 ): Promise<T> {
   try {
     return await operation();

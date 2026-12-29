@@ -1,4 +1,6 @@
 // Project returned by the NestJS API (matches the Prisma Project model).
+import type { MemberRole } from "./team";
+
 export type ProjectStatus = "ACTIVE" | "COMPLETED" | "ARCHIVED";
 
 export interface Project {
@@ -8,6 +10,8 @@ export interface Project {
   color: string;
   status: ProjectStatus;
   ownerId: string;
+  viewerRole: MemberRole;
+  acceptingApplications: boolean;
   createdAt: string;
   updatedAt: string;
 }

@@ -25,6 +25,7 @@ export default function ProjectCard({
   onUpdated,
   onDeleted,
 }: ProjectCardProps) {
+  const canManage = project.viewerRole === "OWNER" || project.viewerRole === "ADMIN";
   const [showEditModal, setShowEditModal] =
     useState(false);
 
@@ -82,6 +83,7 @@ export default function ProjectCard({
               <h2 className="text-lg font-semibold text-gray-900">
                 {project.name}
               </h2>
+              <p className="text-xs font-medium text-blue-700">{project.viewerRole}</p>
 
               <p className="mt-1 text-sm text-gray-500">
                 {project.description ||
@@ -130,7 +132,7 @@ export default function ProjectCard({
               Open
             </Button>
 
-            <Button
+            {canManage && <Button
               type="button"
               variant="outline"
               size="sm"
@@ -139,9 +141,9 @@ export default function ProjectCard({
               }
             >
               Edit
-            </Button>
+            </Button>}
 
-            <Button
+            {project.viewerRole === "OWNER" && <Button
               type="button"
               variant="danger"
               size="sm"
@@ -149,14 +151,14 @@ export default function ProjectCard({
               onClick={handleDelete}
             >
               Delete
-            </Button>
+            </Button>}
           </div>
         </div>
       </div>
 
       {/* Edit Modal */}
 
-      {showEditModal && (
+      {canManage && showEditModal && (
         <EditProjectModal
           project={project}
           onClose={() =>

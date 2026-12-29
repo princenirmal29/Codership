@@ -9,28 +9,33 @@ import { projectScope } from "../prisma/project-access";
 export class ProjectsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(dto: CreateProjectDto, ownerId: string) {
-    return this.prisma.project.create({
+  async create(dto: CreateProjectDto, ownerId: string) {
+    const project = await this.prisma.project.create({
       data: { name: dto.name, description: dto.description, color: dto.color, ownerId },
     });
+    return { ...project, viewerRole: "OWNER" as const };
   }
 
-  findAll(userId: string) {
-    return this.prisma.project.findMany({
+  async findAll(userId: string) {
+    const projects = await this.prisma.project.findMany({
       where: projectScope(userId, "read"), orderBy: { createdAt: "desc" },
+      include: { members: { where: { userId }, select: { role: true } } },
     });
+    return projects.map(({ members, ...project }) => ({ ...project, viewerRole: project.ownerId === userId ? "OWNER" : members[0]?.role ?? "MEMBER" }));
   }
 
   async findOne(id: string, userId: string) {
-    const project = await this.prisma.project.findUnique({ where: { id, ...projectScope(userId, "read") } });
+    const project = await this.prisma.project.findUnique({ where: { id, ...projectScope(userId, "read") }, include: { members: { where: { userId }, select: { role: true } } } });
     if (!project) throw new NotFoundException("Project not found");
-    return project;
+    const { members, ...record } = project;
+    return { ...record, viewerRole: record.ownerId === userId ? "OWNER" : members[0]?.role ?? "MEMBER" };
   }
 
-  update(id: string, userId: string, dto: UpdateProjectDto) {
+  async update(id: string, userId: string, dto: UpdateProjectDto) {
     const data = { name: dto.name, description: dto.description, color: dto.color, status: dto.status };
     requireChanges(data);
-    return ownedMutation(() => this.prisma.project.update({ where: { id, ...projectScope(userId, "manage") }, data }), "Project");
+    const project = await ownedMutation(() => this.prisma.project.update({ where: { id, ...projectScope(userId, "manage") }, data }), "Project");
+    return { ...project, viewerRole: project.ownerId === userId ? "OWNER" : "ADMIN" };
   }
 
   remove(id: string, userId: string) {

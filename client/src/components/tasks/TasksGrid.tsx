@@ -4,14 +4,16 @@ import TaskCard from "./TaskCard";
 
 type TasksGridProps = {
   tasks: Task[];
+  canManage?: (task: Task) => boolean;
 
-  onEdit: (task: Task) => void;
+  onEdit?: (task: Task) => void;
 
-  onDelete: (task: Task) => void;
+  onDelete?: (task: Task) => void;
 };
 
 export default function TasksGrid({
   tasks,
+  canManage = () => true,
   onEdit,
   onDelete,
 }: TasksGridProps) {
@@ -21,8 +23,8 @@ export default function TasksGrid({
         <TaskCard
           key={task.id}
           task={task}
-          onEdit={onEdit}
-          onDelete={onDelete}
+          onEdit={canManage(task) ? onEdit : undefined}
+          onDelete={canManage(task) ? onDelete : undefined}
         />
       ))}
     </div>

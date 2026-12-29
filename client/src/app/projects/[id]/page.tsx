@@ -18,6 +18,7 @@ import CreateTaskModal from "@/components/tasks/CreateTaskModal";
 import EditTaskModal from "@/components/tasks/EditTaskModal";
 import TasksGrid from "@/components/tasks/TasksGrid";
 
+import ProjectTeam from "@/components/team/ProjectTeam";
 import Button from "@/components/ui/Button";
 
 export default function ProjectDetailsPage() {
@@ -228,6 +229,7 @@ export default function ProjectDetailsPage() {
     return null;
   }
 
+  const canManage = project.viewerRole === "OWNER" || project.viewerRole === "ADMIN";
   return (
     <DashboardLayout>
       <div className="space-y-8">
@@ -274,7 +276,7 @@ export default function ProjectDetailsPage() {
               Back to Projects
             </Button>
 
-            <Button
+            {canManage && <Button
               type="button"
               variant="primary"
               size="sm"
@@ -283,9 +285,9 @@ export default function ProjectDetailsPage() {
               }
             >
               Edit Project
-            </Button>
+            </Button>}
 
-            <Button
+            {project.viewerRole === "OWNER" && <Button
               type="button"
               variant="danger"
               size="sm"
@@ -293,7 +295,7 @@ export default function ProjectDetailsPage() {
               onClick={handleDelete}
             >
               Delete Project
-            </Button>
+            </Button>}
 
           </div>
         </div>
@@ -407,6 +409,8 @@ export default function ProjectDetailsPage() {
           </div>
         </div>
 
+        <ProjectTeam key={project.id} project={project} />
+
         {/* =========================
             Tasks
         ========================= */}
@@ -425,7 +429,7 @@ export default function ProjectDetailsPage() {
               </p>
             </div>
 
-            <Button
+            {canManage && <Button
               type="button"
               variant="primary"
               size="sm"
@@ -434,7 +438,7 @@ export default function ProjectDetailsPage() {
               }
             >
               Create Task
-            </Button>
+            </Button>}
 
           </div>
 
@@ -453,7 +457,7 @@ export default function ProjectDetailsPage() {
               </p>
 
               <p className="mt-1 text-sm text-gray-400">
-                Create your first task for this project.
+                {canManage ? "Create your first task for this project." : "No tasks have been created by the project managers."}
               </p>
 
             </div>
@@ -462,7 +466,7 @@ export default function ProjectDetailsPage() {
 
             <div className="mt-6">
               {taskMutationError && <RequestError message={taskMutationError} />}
-              <TasksGrid tasks={tasks} onEdit={setSelectedTask} onDelete={handleTaskDelete} />
+              <TasksGrid tasks={tasks} onEdit={canManage ? setSelectedTask : undefined} onDelete={canManage ? handleTaskDelete : undefined} />
             </div>
 
           )}
@@ -475,7 +479,7 @@ export default function ProjectDetailsPage() {
           Edit Project Modal
       ========================= */}
 
-      {showEditModal && (
+      {canManage && showEditModal && (
 
         <EditProjectModal
           project={project}
@@ -491,11 +495,11 @@ export default function ProjectDetailsPage() {
           Create Task Modal
       ========================= */}
 
-      {selectedTask && (
+      {canManage && selectedTask && (
         <EditTaskModal task={selectedTask} onClose={() => setSelectedTask(null)} onUpdated={handleTaskUpdated} />
       )}
 
-      {showCreateTaskModal && (
+      {canManage && showCreateTaskModal && (
 
         <CreateTaskModal
           projectId={projectId}

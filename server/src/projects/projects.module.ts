@@ -7,9 +7,12 @@ import { ProjectsService } from "./projects.service";
 import { CollaborationController } from "./collaboration.controller";
 import { CollaborationService } from "./collaboration.service";
 
+import { TeamController } from "./team.controller";
+import { TeamService } from "./team.service";
+
 @Module({
   imports: [PrismaModule],
-  controllers: [ProjectsController, CollaborationController],
-  providers: [ProjectsService, CollaborationService],
+  controllers: [ProjectsController, CollaborationController, TeamController],
+  providers: [ProjectsService, CollaborationService, TeamService],
 })
 export class ProjectsModule {}

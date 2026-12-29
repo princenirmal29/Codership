@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import DashboardLayout from "@/layouts/DashboardLayout";
 
+import { projectService } from "@/services/project.service";
 import { taskService } from "@/services/task.service";
 import { Task } from "@/types/task";
 import { getApiErrorMessage } from "@/services/api-error";
@@ -13,6 +14,7 @@ import TasksGrid from "@/components/tasks/TasksGrid";
 import EditTaskModal from "@/components/tasks/EditTaskModal";
 
 export default function TasksPage() {
+  const [managedProjects, setManagedProjects] = useState<Set<string>>(new Set());
   const [tasks, setTasks] = useState<Task[]>([]);
 
   const [loading, setLoading] =
@@ -29,11 +31,11 @@ export default function TasksPage() {
       setLoading(true);
       setError("");
 
-      const data =
-        await taskService.getAllTasks();
-
+      const [data, projects] = await Promise.all([taskService.getAllTasks(), projectService.getProjects()]);
+      setManagedProjects(new Set(projects.filter(project => project.viewerRole === "OWNER" || project.viewerRole === "ADMIN").map(project => project.id)));
       setTasks(data);
     } catch (error) {
+      setManagedProjects(new Set());
       setError(getApiErrorMessage(error, "Failed to load tasks"));
     } finally {
       setLoading(false);
@@ -140,6 +142,7 @@ export default function TasksPage() {
         {tasks.length > 0 && (
           <TasksGrid
             tasks={tasks}
+            canManage={task => managedProjects.has(task.projectId)}
             onEdit={setSelectedTask}
             onDelete={handleTaskDelete}
           />

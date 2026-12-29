@@ -29,6 +29,10 @@ describe("Project and task role-based HTTP contract", () => {
   const manageScope = (userId: string) => ({
     OR: [{ ownerId: userId }, { members: { some: { userId, role: "ADMIN" } } }],
   });
+  const visibleProject = (include: { members?: { where?: { userId?: string } } } | undefined) => {
+    const userId = include?.members?.where?.userId ?? "";
+    return { ...project, ...(include ? { members: members.has(userId) ? [{ role: members.get(userId) }] : [] } : {}) };
+  };
   const prisma = {
     project: { create: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn(), delete: jest.fn() },
     task: { create: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn(), delete: jest.fn() },
@@ -56,8 +60,8 @@ describe("Project and task role-based HTTP contract", () => {
     members.set("admin", "ADMIN");
     members.set("member", "MEMBER");
     prisma.project.create.mockResolvedValue(project);
-    prisma.project.findMany.mockImplementation(({ where }) => Promise.resolve(permitted(where) ? [project] : []));
-    prisma.project.findUnique.mockImplementation(({ where }) => Promise.resolve(where.id === "p1" && permitted(where) ? project : null));
+    prisma.project.findMany.mockImplementation(({ where, include }) => Promise.resolve(permitted(where) ? [visibleProject(include)] : []));
+    prisma.project.findUnique.mockImplementation(({ where, include }) => Promise.resolve(where.id === "p1" && permitted(where) ? visibleProject(include) : null));
     for (const method of [prisma.project.update, prisma.project.delete]) {
       method.mockImplementation(({ where, data }) => where.id === "p1" && permitted(where)
         ? Promise.resolve({ ...project, ...data }) : Promise.reject(missing()));
@@ -84,7 +88,7 @@ describe("Project and task role-based HTTP contract", () => {
     expect(prisma.project.create).not.toHaveBeenCalled();
   });
   it("scopes listing and retrieval including missing and outsider records", async () => {
-    await http().get("/projects").set("x-test-user", "owner").expect(200, [project]);
+    await http().get("/projects").set("x-test-user", "owner").expect(200, [{ ...project, viewerRole: "OWNER" }]);
     await http().get("/projects").set("x-test-user", "outsider").expect(200, []);
     await http().get("/projects/p1").set("x-test-user", "outsider").expect(404);
     await http().get("/projects/missing").set("x-test-user", "owner").expect(404);
@@ -131,8 +135,8 @@ describe("Project and task role-based HTTP contract", () => {
     await http().delete("/tasks/t1").set("x-test-user", "owner").expect(200);
   });
   it.each(["owner", "admin", "member"])("allows %s to read shared projects and tasks", async user => {
-    await http().get("/projects").set("x-test-user", user).expect(200, [project]);
-    await http().get("/projects/p1").set("x-test-user", user).expect(200, project);
+    await http().get("/projects").set("x-test-user", user).expect(200, [{ ...project, viewerRole: user === "owner" ? "OWNER" : members.get(user) }]);
+    await http().get("/projects/p1").set("x-test-user", user).expect(200, { ...project, viewerRole: user === "owner" ? "OWNER" : members.get(user) });
     await http().get("/tasks?projectId=p1").set("x-test-user", user).expect(200, [task]);
     await http().get("/tasks/t1").set("x-test-user", user).expect(200, task);
   });
