@@ -9,7 +9,7 @@ import { teamService } from "@/services/team.service";
 import type { Project } from "@/types/project";
 import type { TeamMember, ProjectRequest, CollaboratorRole } from "@/types/team";
 
-export default function ProjectTeam({ project }: { project: Project }) {
+export default function ProjectTeam({ project, onMembershipChanged }: { project: Project; onMembershipChanged?: () => void }) {
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [requests, setRequests] = useState<ProjectRequest[]>([]);
   const [accepting, setAccepting] = useState(project.acceptingApplications);
@@ -45,6 +45,7 @@ export default function ProjectTeam({ project }: { project: Project }) {
       await operation();
       setNotice(message);
       await load();
+      onMembershipChanged?.();
     } catch (err) {
       setMutationError(getApiErrorMessage(err, "Unable to update team"));
     } finally { setBusy(false); }

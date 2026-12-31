@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { ProjectMemberRole } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { projectScope } from "../prisma/project-access";
+import { serializable } from "../prisma/serializable";
 import { ownedMutation } from "../prisma/owned-resource";
 
 const userSelect = { id: true, fullName: true };
@@ -36,9 +37,12 @@ export class TeamService {
 
   async remove(projectId: string, actorId: string, targetId: string) {
     if (actorId === targetId) throw new NotFoundException("Project member not found");
-    await ownedMutation(() => this.prisma.projectMember.delete({
-      where: { projectId_userId: { projectId, userId: targetId }, project: { ownerId: actorId } },
-      select: { userId: true },
+    await ownedMutation(() => serializable(this.prisma, async tx => {
+      await tx.projectMember.delete({
+        where: { projectId_userId: { projectId, userId: targetId }, project: { ownerId: actorId } },
+        select: { userId: true },
+      });
+      await tx.task.updateMany({ where: { projectId, assigneeId: targetId }, data: { assigneeId: null } });
     }), "Project member");
     return { id: targetId };
   }

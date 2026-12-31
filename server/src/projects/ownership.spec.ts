@@ -109,7 +109,7 @@ describe("Project and task role-based HTTP contract", () => {
   it("requires owned connection for task creation and validates values", async () => {
     const body = { title: " Task ", projectId: "p1", priority: "HIGH" };
     await http().post("/tasks").set("x-test-user", "owner").send(body).expect(201);
-    expect(prisma.task.create).toHaveBeenCalledWith({ data: { title: "Task", description: undefined, status: undefined, priority: "HIGH", project: { connect: { id: "p1", ...manageScope("owner") } } } });
+    expect(prisma.task.create).toHaveBeenCalledWith({ data: { title: "Task", description: undefined, status: undefined, priority: "HIGH", project: { connect: { id: "p1", ...manageScope("owner") } } }, include: { assignee: { select: { id: true, fullName: true } } } });
     await http().post("/tasks").set("x-test-user", "outsider").send(body).expect(404);
     for (const invalid of [{ ...body, title: " " }, { ...body, priority: null }, { ...body, status: "bad" }, { ...body, projectId: [] }]) {
       await http().post("/tasks").set("x-test-user", "owner").send(invalid).expect(400);
@@ -128,7 +128,7 @@ describe("Project and task role-based HTTP contract", () => {
     await http().patch("/tasks/t1").set("x-test-user", "outsider").send({ status: "DONE" }).expect(404);
     await http().delete("/tasks/t1").set("x-test-user", "outsider").expect(404);
     await http().patch("/tasks/t1").set("x-test-user", "owner").send({ status: "DONE", priority: "HIGH" }).expect(200);
-    expect(prisma.task.update).toHaveBeenLastCalledWith({ where: { id: "t1", project: manageScope("owner") }, data: { title: undefined, description: undefined, status: "DONE", priority: "HIGH" } });
+    expect(prisma.task.update).toHaveBeenLastCalledWith({ where: { id: "t1", project: manageScope("owner") }, data: { title: undefined, description: undefined, status: "DONE", priority: "HIGH" }, include: { assignee: { select: { id: true, fullName: true } } } });
     for (const invalid of [{ projectId: "p2" }, { title: " " }, { priority: null }, {}, { title: null }]) {
       await http().patch("/tasks/t1").set("x-test-user", "owner").send(invalid).expect(400);
     }

@@ -18,6 +18,7 @@ import { TasksService } from "./tasks.service";
 
 import { CreateTaskDto } from "./dto/create-task.dto";
 import { UpdateTaskDto } from "./dto/update-task.dto";
+import { AssignTaskDto, TaskStatusDto } from "./dto/task-workflow.dto";
 import { ListTaskDto } from "./dto/list-task.dto";
 
 @UseGuards(JwtAuthGuard)
@@ -92,6 +93,16 @@ findAll(
       req.user.id,
       updateTaskDto,
     );
+  }
+
+  @Patch(":id/assignee")
+  assign(@Param("id") id: string, @Body() dto: AssignTaskDto, @Req() req: Request & { user: { id: string } }) {
+    return this.tasksService.assign(id, req.user.id, dto.assigneeId);
+  }
+
+  @Patch(":id/status")
+  changeStatus(@Param("id") id: string, @Body() dto: TaskStatusDto, @Req() req: Request & { user: { id: string } }) {
+    return this.tasksService.changeStatus(id, req.user.id, dto.status);
   }
 
   @Delete(":id")

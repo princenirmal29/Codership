@@ -20,6 +20,9 @@ export interface Task {
   priority: TaskPriority;
 
   projectId: string;
+  project?: { id: string; name: string };
+  assigneeId: string | null;
+  assignee: { id: string; fullName: string } | null;
 
   createdAt: string;
 

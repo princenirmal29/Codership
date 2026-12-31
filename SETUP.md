@@ -30,7 +30,7 @@ Projects retain their original owner via `Project.ownerId`. Each accepted collab
 | Create/edit/delete tasks | Yes | Yes | No | No |
 | Delete project | Yes | No | No | No |
 
-Denied or missing records return 404. Project/task updates cannot transfer ownership, add members or move tasks between projects. Project deletion also deletes its tasks. Membership is granted through the invitation/application lifecycle below; there is no direct client API to create a membership or choose its role. Member task status permissions will be assignment-specific.
+Denied or missing records return 404. Project/task updates cannot transfer ownership, add members or move tasks between projects. Project deletion also deletes its tasks. Membership is granted through the invitation/application lifecycle below; there is no direct client API to create a membership or choose its role. Members may update only the status of tasks assigned to them, using the dedicated status endpoint.
 
 After reviewing the new migration, apply it only to your configured development database with `npx prisma migrate deploy`, then run `npx prisma generate` from `server`. Back up valuable data before migrating. The migration is additive and has no data deletion or owner backfill.
 
@@ -73,3 +73,10 @@ database as above, then regenerate Prisma Client. Run
 After applying the existing migrations to your development database, start both services, sign in, open **Projects**, select **Open** on a project and find **Project Team**. The owner can invite an existing account by email, open/close applications, decide join requests, promote/demote admins, and remove collaborators. The owner cannot be edited or removed. Admins manage projects and tasks but not team membership; members can view the team and tasks. The Team sidebar page contains invitations, applications, joined teams and opt-in project discovery. To test invitations, sign in as a different registered account in a separate browser profile, open Team, accept the invitation, and open the project; refresh the owner's team list to see the new member. Invitations are in-app, not emailed. Role changes and removal are enforced on subsequent server requests. Refresh the project to update visible controls after another account changes your access.
 
 Team endpoints (authenticated): GET /projects/:projectId/members, PATCH /projects/:projectId/members/:userId with `{"role":"ADMIN"}` or `{"role":"MEMBER"}`, DELETE /projects/:projectId/members/:userId. Member lists expose only name, ID, role and joined date; no email, password or token. Project list/detail responses include the current viewer's role. No new migration is needed for Day 7.
+
+
+### Task workflow (Day 8)
+
+Apply the additive task-assignee migration to your configured development database and regenerate Prisma Client before starting the API. Existing tasks remain unassigned. From a project, create a task and select **Assign task**, choose its owner or an accepted collaborator, and save. Owners and admins can assign, reassign or clear assignments. The **Tasks** sidebar opens **My tasks** (tasks currently assigned to you), with a separate **All team tasks** view. Use the status selector to move between To do, In progress and Done. Assigned members can change status only; generic edits, assignment and deletion remain manager-only. Removing a collaborator clears their assignments in that project atomically. Accounts outside the project cannot access or update its tasks. Refresh the task list after another account changes access.
+
+Authenticated endpoints: PATCH /tasks/:id/assignee with {"assigneeId":"user-id"} or {"assigneeId":null}; PATCH /tasks/:id/status with {"status":"IN_PROGRESS"} (TODO, IN_PROGRESS, DONE). Assignment and status responses expose assignee ID and name only. Run `npm test -- --runInBand task-workflow.spec.ts team.spec.ts ownership.spec.ts`.

@@ -5,6 +5,8 @@ import TaskCard from "./TaskCard";
 type TasksGridProps = {
   tasks: Task[];
   canManage?: (task: Task) => boolean;
+  viewerId?: string;
+  onUpdated?: (task: Task) => void;
 
   onEdit?: (task: Task) => void;
 
@@ -14,6 +16,8 @@ type TasksGridProps = {
 export default function TasksGrid({
   tasks,
   canManage = () => true,
+  viewerId,
+  onUpdated,
   onEdit,
   onDelete,
 }: TasksGridProps) {
@@ -23,6 +27,9 @@ export default function TasksGrid({
         <TaskCard
           key={task.id}
           task={task}
+          canManage={canManage(task)}
+          canChangeStatus={canManage(task) || (!!viewerId && task.assigneeId === viewerId)}
+          onUpdated={onUpdated}
           onEdit={canManage(task) ? onEdit : undefined}
           onDelete={canManage(task) ? onDelete : undefined}
         />

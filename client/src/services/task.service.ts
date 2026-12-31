@@ -15,6 +15,12 @@ type CreateTaskData = {
 };
 
 export const taskService = {
+  async assign(id: string, assigneeId: string | null): Promise<Task> {
+    return (await api.patch(`/tasks/${id}/assignee`, { assigneeId })).data;
+  },
+  async changeStatus(id: string, status: TaskStatus): Promise<Task> {
+    return (await api.patch(`/tasks/${id}/status`, { status })).data;
+  },
   createTask: async (
     data: CreateTaskData,
   ): Promise<Task> => {

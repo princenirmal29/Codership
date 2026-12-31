@@ -13,7 +13,7 @@ describe("Project team HTTP contract", () => {
   const owner = { id: "owner", fullName: "Alex Owner" };
   const member = { id: "member", fullName: "Morgan Member" };
   const missing = () => new Prisma.PrismaClientKnownRequestError("missing", { code: "P2025", clientVersion: "test" });
-  const prisma = { project: { findUnique: jest.fn() }, projectMember: { update: jest.fn(), delete: jest.fn() } };
+  const prisma = { $transaction: jest.fn(), task: { updateMany: jest.fn() }, project: { findUnique: jest.fn() }, projectMember: { update: jest.fn(), delete: jest.fn() } };
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       controllers: [TeamController],
@@ -33,6 +33,8 @@ describe("Project team HTTP contract", () => {
   afterAll(async () => { await app.close(); });
   beforeEach(() => {
     jest.resetAllMocks();
+    prisma.$transaction.mockImplementation(action => action(prisma));
+    prisma.task.updateMany.mockResolvedValue({ count: 1 });
     prisma.project.findUnique.mockImplementation(({ where }) => {
       const actor = where.OR[0].ownerId;
       return Promise.resolve(where.id === "p1" && ["owner", "admin", "member"].includes(actor)
@@ -68,6 +70,7 @@ describe("Project team HTTP contract", () => {
       where: { projectId_userId: { projectId: "p1", userId: "member" }, project: { ownerId: "owner" } }, data: { role: "ADMIN" },
     }));
     await http().delete("/projects/p1/members/member").set("x-test-user", "owner").expect(200, { id: "member" });
+    expect(prisma.task.updateMany).toHaveBeenCalledWith({ where: { projectId: "p1", assigneeId: "member" }, data: { assigneeId: null } });
     expect(prisma.projectMember.delete).toHaveBeenCalledWith(expect.objectContaining({
       where: { projectId_userId: { projectId: "p1", userId: "member" }, project: { ownerId: "owner" } },
     }));

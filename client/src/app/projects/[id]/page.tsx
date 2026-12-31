@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 
+import { useAuth } from "@/providers/AuthProvider";
 import DashboardLayout from "@/layouts/DashboardLayout";
 
 import { projectService } from "@/services/project.service";
@@ -22,6 +23,7 @@ import ProjectTeam from "@/components/team/ProjectTeam";
 import Button from "@/components/ui/Button";
 
 export default function ProjectDetailsPage() {
+  const { user } = useAuth();
   const params = useParams();
   const router = useRouter();
 
@@ -167,7 +169,7 @@ export default function ProjectDetailsPage() {
   }
 
   function handleTaskUpdated(updatedTask: Task) {
-    setTasks(current => current.map(task => task.id === updatedTask.id ? updatedTask : task));
+    setTasks(current => current.map(task => task.id === updatedTask.id ? { ...task, ...updatedTask } : task));
     setSelectedTask(null);
     setTaskMutationError("");
   }
@@ -409,7 +411,7 @@ export default function ProjectDetailsPage() {
           </div>
         </div>
 
-        <ProjectTeam key={project.id} project={project} />
+        <ProjectTeam key={project.id} project={project} onMembershipChanged={fetchTasks} />
 
         {/* =========================
             Tasks
@@ -466,7 +468,7 @@ export default function ProjectDetailsPage() {
 
             <div className="mt-6">
               {taskMutationError && <RequestError message={taskMutationError} />}
-              <TasksGrid tasks={tasks} onEdit={canManage ? setSelectedTask : undefined} onDelete={canManage ? handleTaskDelete : undefined} />
+              <TasksGrid tasks={tasks} canManage={() => canManage} viewerId={user?.id} onUpdated={handleTaskUpdated} onEdit={canManage ? setSelectedTask : undefined} onDelete={canManage ? handleTaskDelete : undefined} />
             </div>
 
           )}

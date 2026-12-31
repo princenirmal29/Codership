@@ -1,9 +1,13 @@
 import { Task } from "@/types/task";
 
+import TaskWorkflow from "./TaskWorkflow";
 import Button from "@/components/ui/Button";
 
 type TaskCardProps = {
   task: Task;
+  canManage?: boolean;
+  canChangeStatus?: boolean;
+  onUpdated?: (task: Task) => void;
 
   onEdit?: (task: Task) => void;
 
@@ -12,12 +16,15 @@ type TaskCardProps = {
 
 export default function TaskCard({
   task,
+  canManage = false,
+  canChangeStatus = false,
+  onUpdated,
   onEdit,
   onDelete,
 }: TaskCardProps) {
   return (
     <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
 
         {/* Task Information */}
 
@@ -26,6 +33,7 @@ export default function TaskCard({
             {task.title}
           </h2>
 
+          <p className="mt-1 text-sm text-gray-600">{task.project?.name && `${task.project.name} · `}Assignee: {task.assignee?.fullName ?? "Unassigned"}</p>
           {task.description && (
             <p className="mt-2 text-sm text-gray-500">
               {task.description}
@@ -35,7 +43,7 @@ export default function TaskCard({
 
         {/* Status, Priority and Actions */}
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
 
           {/* Status */}
 
@@ -90,6 +98,7 @@ export default function TaskCard({
         </div>
 
       </div>
+      {onUpdated && (canManage || canChangeStatus) && <TaskWorkflow task={task} canManage={canManage} canChangeStatus={canChangeStatus} onUpdated={onUpdated} />}
     </div>
   );
 }
