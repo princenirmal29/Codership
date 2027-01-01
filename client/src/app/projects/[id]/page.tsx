@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 
 import { useAuth } from "@/providers/AuthProvider";
@@ -12,6 +12,8 @@ import { taskService } from "@/services/task.service";
 import { Project } from "@/types/project";
 import { Task } from "@/types/task";
 import { getApiErrorMessage } from "@/services/api-error";
+import { summarizeTasks } from "@/lib/dashboard-summary";
+import ProgressBar from "@/components/ui/ProgressBar";
 import RequestError from "@/components/ui/RequestError";
 
 import EditProjectModal from "@/components/projects/EditProjectModal";
@@ -23,11 +25,16 @@ import ProjectTeam from "@/components/team/ProjectTeam";
 import Button from "@/components/ui/Button";
 
 export default function ProjectDetailsPage() {
-  const { user } = useAuth();
   const params = useParams();
-  const router = useRouter();
-
   const projectId = params.id as string;
+  return <ProjectDetailsContent key={projectId} projectId={projectId} />;
+}
+
+function ProjectDetailsContent({ projectId }: { projectId: string }) {
+  const { user } = useAuth();
+  const router = useRouter();
+  const projectRequest = useRef(0);
+  const tasksRequest = useRef(0);
 
   // =========================
   // Project State
@@ -68,60 +75,61 @@ export default function ProjectDetailsPage() {
   // Fetch Project
   // =========================
 
-  async function fetchProject() {
+  const fetchProject = useCallback(async () => {
+    const current = ++projectRequest.current;
     try {
       setLoading(true);
       setError("");
-
-      const data =
-        await projectService.getProject(
-          projectId,
-        );
-
-      setProject(data);
+      const data = await projectService.getProject(projectId);
+      if (current === projectRequest.current) setProject(data);
     } catch (error) {
+      if (current !== projectRequest.current) return;
       setProject(null);
       setError(getApiErrorMessage(error, "Failed to load project"));
     } finally {
-      setLoading(false);
+      if (current === projectRequest.current) setLoading(false);
     }
-  }
+  }, [projectId]);
 
   // =========================
   // Fetch Tasks
   // =========================
 
-  async function fetchTasks() {
+  const fetchTasks = useCallback(async () => {
+    const current = ++tasksRequest.current;
     try {
       setTasksLoading(true);
       setTasksError("");
       setTaskMutationError("");
-      const data =
-        await taskService.getTasks(
-          projectId,
-        );
-
-      setTasks(data);
+      const data = await taskService.getTasks(projectId);
+      if (current === tasksRequest.current) setTasks(data);
     } catch (error) {
+      if (current !== tasksRequest.current) return;
       setTasks([]);
       setTasksError(getApiErrorMessage(error, "Failed to load project tasks"));
     } finally {
-      setTasksLoading(false);
+      if (current === tasksRequest.current) setTasksLoading(false);
     }
-  }
+  }, [projectId]);
 
   // =========================
   // Load Data
   // =========================
 
   useEffect(() => {
-    if (!projectId) {
-      return;
-    }
-
-    fetchProject();
-    fetchTasks();
-  }, [projectId]);
+    let active = true;
+    queueMicrotask(() => {
+      if (active && projectId) {
+        void fetchProject();
+        void fetchTasks();
+      }
+    });
+    return () => {
+      active = false;
+      projectRequest.current++;
+      tasksRequest.current++;
+    };
+  }, [projectId, fetchProject, fetchTasks]);
 
   // =========================
   // Update Project
@@ -232,6 +240,7 @@ export default function ProjectDetailsPage() {
   }
 
   const canManage = project.viewerRole === "OWNER" || project.viewerRole === "ADMIN";
+  const progress = summarizeTasks(tasks);
   return (
     <DashboardLayout>
       <div className="space-y-8">
@@ -443,6 +452,18 @@ export default function ProjectDetailsPage() {
             </Button>}
 
           </div>
+
+          {!tasksLoading && !tasksError && (
+            <div className="mt-4 rounded-lg border border-gray-200 p-4">
+              <p className="text-sm font-medium text-gray-700">Project task progress</p>
+              {progress.percent === null ? <p className="mt-2 text-sm text-gray-500">No tasks yet.</p> : (
+                <div className="mt-2 flex flex-wrap items-center gap-4">
+                  <ProgressBar value={progress.percent} />
+                  <p className="text-sm text-gray-600">{progress.done} of {progress.total} done · {progress.inProgress} in progress · {progress.todo} to do</p>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Empty Tasks */}
 

@@ -1,43 +1,14 @@
-import { Check, FolderOpen, Users, TrendingUp } from "lucide-react";
+import { Check, FolderOpen, ClipboardList, TrendingUp } from "lucide-react";
 import StatCard from "./StatCard";
+import type { DashboardSummary } from "@/lib/dashboard-summary";
 
-export default function StatsGrid() {
-    return (
-        <section className="grid grid-cols-4 gap-6">
-            <StatCard
-                title="Tasks"
-                value="184"
-                change="+8%"
-                description="+18 this week"
-                icon={Check}
-                theme="primary"
-            />
-
-            <StatCard
-                title="Completion"
-                value="78%"
-                change="+4%"
-                description="+14 this week"
-                icon={TrendingUp}
-                theme="warning"
-            />
-
-            <StatCard
-                title="Members"
-                value="14"
-                change="+2%"
-                description="+3 this week"
-                icon={Users}
-                theme="purple"
-            />
-            <StatCard
-                title="Total Projects"
-                value="24"
-                change="+12%"
-                description="+2 this week"
-                icon={FolderOpen}
-                theme="primary"
-            />
-        </section>
-    );
+export default function StatsGrid({ summary }: { summary: DashboardSummary }) {
+  return (
+    <section aria-label="Workspace totals" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <StatCard title="Total projects" value={String(summary.projectCount)} description={`${summary.activeProjects} active`} icon={FolderOpen} theme="primary" />
+      <StatCard title="Team tasks" value={String(summary.team.total)} description={`${summary.team.done} completed across your projects`} icon={Check} theme="success" />
+      <StatCard title="Task completion" value={summary.team.percent === null ? "—" : `${summary.team.percent}%`} description={summary.team.total ? `${summary.team.done} of ${summary.team.total} tasks done` : "No tasks yet"} icon={TrendingUp} theme="warning" />
+      <StatCard title="My open tasks" value={String(summary.personal.total - summary.personal.done)} description={`${summary.personal.done} of ${summary.personal.total} assigned tasks done`} icon={ClipboardList} theme="purple" />
+    </section>
+  );
 }

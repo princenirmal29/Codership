@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Bell,
   ChevronDown,
   CircleHelp,
   Menu,
@@ -39,18 +38,6 @@ export default function Navbar() {
       <Button leftIcon={<Plus size={18} />}>
         New Project
       </Button>
-
-      <div className="relative">
-
-        <IconButton>
-          <Bell size={20}/>
-        </IconButton>
-
-        <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-semibold text-white">
-          3
-        </span>
-
-      </div>
 
       <IconButton>
         <CircleHelp size={20}/>

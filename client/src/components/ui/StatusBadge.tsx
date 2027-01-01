@@ -18,6 +18,10 @@ const variants: Record<
     text: "text-blue-700",
   },
 
+  Archived: {
+    bg: "bg-gray-100",
+    text: "text-gray-700",
+  },
   Blocked: {
     bg: "bg-red-100",
     text: "text-red-700",

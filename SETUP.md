@@ -93,3 +93,25 @@ Authenticated endpoints:
 - PATCH /tasks/:taskId/contributions/:contributionId/review with {"decision":"APPROVED","feedback":"..."} or CHANGES_REQUESTED.
 
 Run `npm test -- --runInBand task-collaboration.spec.ts task-workflow.spec.ts`. To test manually, sign in separately as owner and member, invite/accept, assign a task to the member, comment, submit a link, request changes, submit again, then approve. A separate unrelated account should receive 404 and a removed member should lose all access.
+
+### Live dashboard and project progress (Day 10)
+
+The dashboard reads the signed-in user's existing authorized project and task
+lists; it has no separate dashboard endpoint or migration. Totals include
+owned and joined projects, including archived and completed projects.
+Team completion is DONE tasks divided by all visible tasks (rounded to the
+nearest percent); projects without tasks have no completion rate. My open
+tasks count only unfinished tasks assigned to the signed-in user.
+Recent project/task rows use saved update timestamps, not a fabricated activity
+log. A task's actual workflow status, not contribution review approval,
+determines completion. Project details show the same progress formula.
+Use Refresh dashboard after another account changes access or task status;
+reopening the dashboard fetches fresh data. On a failed request, the
+dashboard shows a retryable error rather than sample or stale totals.
+
+Run `node --experimental-strip-types --test tests/dashboard-summary.test.mjs tests/api-error.test.mjs` from client.
+Check an empty account, owner/member with a shared project, and an unrelated
+account. Assign a task, change its status to DONE, reopen or refresh the
+dashboard, and compare the team totals, personal assignments, and project
+progress. The unrelated account must not see the private project's records.
+No additional database migration is required by this milestone.

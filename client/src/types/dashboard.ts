@@ -1,6 +1,6 @@
 // Presentation models for the existing dashboard preview data.
 // These are not API entities and must not be sent to project/task endpoints.
-export type DashboardProjectStatus = "Active" | "Completed" | "Blocked" | "Pending";
+export type DashboardProjectStatus = "Active" | "Completed" | "Blocked" | "Pending" | "Archived";
 export type DashboardTaskStatus = "Todo" | "In Progress" | "Completed";
 export type DashboardPriority = "High" | "Medium" | "Low";
 
