@@ -80,3 +80,16 @@ Team endpoints (authenticated): GET /projects/:projectId/members, PATCH /project
 Apply the additive task-assignee migration to your configured development database and regenerate Prisma Client before starting the API. Existing tasks remain unassigned. From a project, create a task and select **Assign task**, choose its owner or an accepted collaborator, and save. Owners and admins can assign, reassign or clear assignments. The **Tasks** sidebar opens **My tasks** (tasks currently assigned to you), with a separate **All team tasks** view. Use the status selector to move between To do, In progress and Done. Assigned members can change status only; generic edits, assignment and deletion remain manager-only. Removing a collaborator clears their assignments in that project atomically. Accounts outside the project cannot access or update its tasks. Refresh the task list after another account changes access.
 
 Authenticated endpoints: PATCH /tasks/:id/assignee with {"assigneeId":"user-id"} or {"assigneeId":null}; PATCH /tasks/:id/status with {"status":"IN_PROGRESS"} (TODO, IN_PROGRESS, DONE). Assignment and status responses expose assignee ID and name only. Run `npm test -- --runInBand task-workflow.spec.ts team.spec.ts ownership.spec.ts`.
+
+
+### Contribution and discussion workflow (Day 9)
+
+After reviewing/backing up your local database, apply the additive Day 9 migration with `npx prisma migrate deploy` and regenerate the client with `npx prisma generate` from server. Existing projects and tasks are unchanged. Open a task from Projects or My tasks and select **Discussion & contributions**. Accepted teammates and project managers can post plain-text comments; outsiders cannot read or write them. The current assignee can submit an HTTPS link and a short description of their work. Links are stored, never fetched by the server, and open in a separate tab. One pending contribution per assignee/task; after review, the assignee may submit another version. Owners/admins may approve or request changes with feedback, but cannot review their own contribution. Review decisions are final for that submission; history stays with the task if a collaborator leaves. Task workflow status remains separate, so approval does not silently mark a task done. Deleting a task removes associated comments and contributions. The panel shows the latest 100 comments and up to 50 submissions, pending first, with an explicit limit note.
+
+Authenticated endpoints:
+- GET /tasks/:taskId/collaboration
+- POST /tasks/:taskId/comments with {"body":"..."}
+- POST /tasks/:taskId/contributions with {"url":"https://...","summary":"..."}
+- PATCH /tasks/:taskId/contributions/:contributionId/review with {"decision":"APPROVED","feedback":"..."} or CHANGES_REQUESTED.
+
+Run `npm test -- --runInBand task-collaboration.spec.ts task-workflow.spec.ts`. To test manually, sign in separately as owner and member, invite/accept, assign a task to the member, comment, submit a link, request changes, submit again, then approve. A separate unrelated account should receive 404 and a removed member should lose all access.

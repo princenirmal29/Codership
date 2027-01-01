@@ -27,6 +27,7 @@ export default function TasksGrid({
         <TaskCard
           key={task.id}
           task={task}
+          viewerId={viewerId}
           canManage={canManage(task)}
           canChangeStatus={canManage(task) || (!!viewerId && task.assigneeId === viewerId)}
           onUpdated={onUpdated}

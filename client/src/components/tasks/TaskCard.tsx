@@ -1,11 +1,13 @@
 import { Task } from "@/types/task";
 
+import TaskCollaboration from "./TaskCollaboration";
 import TaskWorkflow from "./TaskWorkflow";
 import Button from "@/components/ui/Button";
 
 type TaskCardProps = {
   task: Task;
   canManage?: boolean;
+  viewerId?: string;
   canChangeStatus?: boolean;
   onUpdated?: (task: Task) => void;
 
@@ -17,6 +19,7 @@ type TaskCardProps = {
 export default function TaskCard({
   task,
   canManage = false,
+  viewerId,
   canChangeStatus = false,
   onUpdated,
   onEdit,
@@ -99,6 +102,7 @@ export default function TaskCard({
 
       </div>
       {onUpdated && (canManage || canChangeStatus) && <TaskWorkflow task={task} canManage={canManage} canChangeStatus={canChangeStatus} onUpdated={onUpdated} />}
+      <TaskCollaboration task={task} canManage={canManage} viewerId={viewerId} />
     </div>
   );
 }
